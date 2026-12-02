@@ -1,22 +1,11 @@
-# Henkaten Management System - SERVVO (Android)
+# Henkaten SERVVO Android
+Proyek WebView Android untuk Google Apps Script AMTP/Henkaten.
 
-Proyek Android WebView untuk membuka aplikasi Google Apps Script:
+## Perbaikan build
+Workflow GitHub Actions tidak lagi menjalankan `android-actions/setup-android@v3`. Log sebelumnya menunjukkan action tersebut gagal pada `sdkmanager tools` dengan pesan `Failed to find package 'tools'`. Workflow baru menerima lisensi dan memasang platform/build-tools yang dibutuhkan secara langsung.
 
-https://script.google.com/macros/s/AKfycbyR04yl6eo_pjtOqmtCeBcW8L9Vwe9P-P9gpWknaxy4DW8vO24pVKXNoBizbA9q601C/exec
-
-## Membuat APK melalui GitHub
-
-1. Buat repository baru di GitHub.
-2. Ekstrak ZIP ini, lalu unggah seluruh isi folder ke repository (pastikan folder `.github/workflows` ikut terunggah).
-3. Buka tab **Actions** pada repository dan jalankan workflow **Build Android APK** atau tunggu build otomatis setelah push.
-4. Setelah proses selesai, buka hasil workflow yang sukses.
-5. Pada bagian **Artifacts**, unduh `Henkaten-SERVVO-APK`.
-6. Ekstrak ZIP artifact dan pasang `app-debug.apk` di HP Android. Jika diminta, izinkan instalasi dari sumber tersebut.
-
-## Catatan
-
-- APK ini adalah aplikasi pembungkus WebView; data dan fungsi tetap berasal dari web app Apps Script.
-- Internet diperlukan.
-- APK debug cocok untuk uji coba/pemasangan internal. Untuk distribusi luas, buat APK/AAB release yang ditandatangani dengan signing key milik Anda.
-- Jika halaman meminta login Google dan login tidak berjalan di WebView, buka deployment Apps Script dengan pengaturan akses yang sesuai atau gunakan browser Chrome.
-- Unggah folder dan file proyek, bukan ZIP bersarang.
+## Langkah
+1. Ekstrak ZIP.
+2. Unggah seluruh isi proyek ke repository GitHub (termasuk folder `.github`).
+3. Buka Actions dan jalankan `Build Android APK`.
+4. Setelah sukses, unduh artifact `Henkaten-SERVVO-APK`, ekstrak, lalu pasang `app-debug.apk`.
