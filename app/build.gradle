@@ -1,9 +1,7 @@
 plugins { id 'com.android.application' }
-
 android {
     namespace 'com.servvo.henkaten'
     compileSdk 35
-
     defaultConfig {
         applicationId 'com.servvo.henkaten'
         minSdk 23
