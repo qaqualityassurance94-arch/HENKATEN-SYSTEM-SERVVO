@@ -1,0 +1,159 @@
+/**
+ * HENKATEN SERVVO - Native Android API Bridge
+ * Tambahkan seluruh blok ini ke BAGIAN PALING BAWAH Kode.gs yang sekarang.
+ * doGet() dan semua fungsi lama tidak diubah.
+ *
+ * API memakai token server-side (ScriptCache). Android tidak boleh mengirim role
+ * sebagai sumber otorisasi; role selalu dibaca ulang dari sesi hasil checkLogin().
+ */
+function doPost(e) {
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var action = String(req.action || '').trim();
+    var args = Array.isArray(req.args) ? req.args : [];
+    var token = String(req.token || '');
+
+    if (action === 'login') {
+      var loginResult = checkLogin(String(args[0] || ''), String(args[1] || ''));
+      if (!loginResult || !loginResult.success) {
+        return henkatenNativeJson_({ ok: false, message: (loginResult && loginResult.message) || 'Login gagal.' });
+      }
+      var tokenValue = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+      var session = {
+        username: loginResult.user.username,
+        nama: loginResult.user.nama,
+        role: loginResult.user.role,
+        createdAt: new Date().toISOString()
+      };
+      CacheService.getScriptCache().put('HKN_NATIVE_' + tokenValue, JSON.stringify(session), 21600);
+      return henkatenNativeJson_({ ok: true, data: { token: tokenValue, user: session } });
+    }
+
+    if (action === 'health') {
+      return henkatenNativeJson_({ ok: true, data: { service: 'Henkaten SERVVO Native API', version: 1 } });
+    }
+
+    var cache = CacheService.getScriptCache();
+    var sessionJson = token ? cache.get('HKN_NATIVE_' + token) : null;
+    if (!sessionJson) {
+      return henkatenNativeJson_({ ok: false, message: 'Sesi berakhir. Silakan login kembali.', code: 'AUTH_REQUIRED' });
+    }
+    var sessionData = JSON.parse(sessionJson);
+
+    if (action === 'logout') {
+      cache.remove('HKN_NATIVE_' + token);
+      return henkatenNativeJson_({ ok: true, data: { loggedOut: true } });
+    }
+
+    var result = henkatenNativeDispatch_(action, args, sessionData);
+    return henkatenNativeJson_({ ok: true, data: result });
+  } catch (err) {
+    return henkatenNativeJson_({ ok: false, message: String(err && err.message ? err.message : err) });
+  }
+}
+
+function henkatenNativeJson_(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function henkatenNativeRequireAdmin_(session) {
+  if (!session || String(session.role || '').trim().toLowerCase() !== 'admin') {
+    throw new Error('Akses ditolak. Fitur ini hanya untuk Admin.');
+  }
+}
+
+function henkatenNativeDispatch_(action, a, session) {
+  var role = String(session.role || '');
+  switch (action) {
+    // Henkaten 4M
+    case 'getHenkatenData': return getHenkatenData();
+    case 'getHenkatenDetailForSummary': return getHenkatenDetailForSummary(a[0]);
+    case 'tambahHenkaten': return tambahHenkaten(a[0] || {}, role);
+    case 'updateHenkaten': return updateHenkaten(a[0] || {}, role);
+    case 'updateGambarOnly': henkatenNativeRequireAdmin_(session); return updateGambarOnly(a[0], a[1] || {});
+
+    // MoM Weekly Review
+    case 'getMomWeeklyData': return getMomWeeklyData();
+    case 'getMomDetailForView': return getMomDetailForView(a[0]);
+    case 'tambahMomWeekly': return tambahMomWeekly(a[0] || {}, role);
+    case 'updateMomWeekly': return updateMomWeekly(a[0] || {}, role);
+
+    // Referensi & Prosedur
+    case 'getReferensiData': return getReferensiData();
+
+    // Safety Factory
+    case 'getSafetyData': return getSafetyData();
+    case 'getSafetyDetail': return getSafetyDetail(a[0]);
+    case 'simpanDataSafety': return simpanDataSafety(a[0] || {}, role);
+    case 'updateSafety': return updateSafety(a[0] || {}, role);
+
+    // 5S / 5R Factory
+    case 'get5RData': return get5RData();
+    case 'get5RDetail': return get5RDetail(a[0]);
+    case 'simpanData5R': return simpanData5R(a[0] || {}, role);
+    case 'update5R': return update5R(a[0] || {}, role);
+    case 'updateFotoCustom': return updateFotoCustom(a[0], a[1], a[2], a[3] || {});
+    case 'hapusFotoCustom': return hapusFotoCustom(a[0], a[1], a[2]);
+
+    // Backup & Restore - data pengguna hanya boleh dibaca Admin
+    case 'getFullBackupData': henkatenNativeRequireAdmin_(session); return getFullBackupData();
+    case 'prosesBackupData': henkatenNativeRequireAdmin_(session); return prosesBackupData(a[0] || {});
+    case 'prosesBackupDataZipBaru': return prosesBackupDataZipBaru(a[0] || {}, role);
+    case 'restoreFullBackupData': return restoreFullBackupData(a[0] || {}, a[1] || [], role);
+    case 'nativeBackupAll': return henkatenNativeBackupAll_(session);
+    case 'nativeRestoreAll': return henkatenNativeRestoreAll_(a[0] || {}, session);
+
+    default: throw new Error('Aksi API tidak dikenal: ' + action);
+  }
+}
+
+/** Backup/restore native lintas modul. File foto tetap berada di folder Google Drive
+ * yang sama; URL foto dalam setiap sheet ikut tersimpan dan dipulihkan. */
+function henkatenNativeBackupAll_(session) {
+  henkatenNativeRequireAdmin_(session);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var names = ['Sheet1', 'MOM_Weekly', 'Referensi_Prosedur', 'Safety_Data', 'Data_5R'];
+  var db = {};
+  names.forEach(function(name) {
+    var sh = ss.getSheetByName(name);
+    db[name] = sh ? sh.getDataRange().getValues().map(function(row) {
+      return row.map(function(value) {
+        return value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") : value;
+      });
+    }) : [];
+  });
+  var json = JSON.stringify({ format: 'HENKATEN_SERVVO_NATIVE_BACKUP_V1', createdAt: new Date().toISOString(), sheets: db });
+  var blob = Utilities.newBlob(json, 'application/json', 'database.json');
+  var zip = Utilities.zip([blob], 'HENKATEN_SERVVO_NATIVE_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss') + '.zip');
+  return {
+    success: true,
+    fileName: zip.getName(),
+    mimeType: 'application/zip',
+    base64: Utilities.base64Encode(zip.getBytes()),
+    note: 'URL foto/dokumen tetap menunjuk ke file yang ada di Google Drive; file biner foto tidak disalin ke ZIP ini.'
+  };
+}
+
+function henkatenNativeRestoreAll_(backupObject, session) {
+  henkatenNativeRequireAdmin_(session);
+  if (!backupObject || !backupObject.sheets) throw new Error('Format backup tidak valid.');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var allowed = ['Sheet1', 'MOM_Weekly', 'Referensi_Prosedur', 'Safety_Data', 'Data_5R'];
+  var restored = [];
+  allowed.forEach(function(name) {
+    var rows = backupObject.sheets[name];
+    if (!Array.isArray(rows) || rows.length === 0) return;
+    var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    sh.clearContents();
+    var width = Math.max.apply(null, rows.map(function(row) { return Array.isArray(row) ? row.length : 0; }));
+    var values = rows.map(function(row) {
+      var out = Array.isArray(row) ? row.slice() : [];
+      while (out.length < width) out.push('');
+      return out;
+    });
+    if (width > 0) sh.getRange(1, 1, values.length, width).setValues(values);
+    restored.push(name);
+  });
+  return { success: true, message: 'Restore selesai untuk: ' + restored.join(', '), sheets: restored };
+}
