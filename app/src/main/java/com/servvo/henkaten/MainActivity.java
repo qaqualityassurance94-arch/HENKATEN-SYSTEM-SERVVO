@@ -1,110 +1,56 @@
 package com.servvo.henkaten;
-
 import android.app.Activity;
 import android.os.Bundle;
 import android.webkit.*;
-import android.view.*;
-import android.content.*;
 import android.net.Uri;
-import android.widget.*;
-import android.graphics.Bitmap;
+import android.content.Intent;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private WebView webView;
-    private ValueCallback<Uri[]> uploadCallback;
-    private static final int FILE_CHOOSER_REQUEST = 1001;
-    private static final String HOME =
-        "https://script.google.com/macros/s/AKfycbyR04yl6eo_pjtOqmtCeBcW8L9Vwe9P-P9gpWknaxy4DW8vO24pVKXNoBizbA9q601C/exec";
+    private WebView web;
+    private ValueCallback<Uri[]> chooser;
+    private static final int FILE_REQUEST = 10;
+    private static final String URL = "https://script.google.com/macros/s/AKfycbyR04yl6eo_pjtOqmtCeBcW8L9Vwe9P-P9gpWknaxy4DW8vO24pVKXNoBizbA9q601C/exec";
 
-    @Override public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
         getWindow().setStatusBarColor(0xFF17365D);
-        getWindow().setNavigationBarColor(0xFF10243D);
-
-        webView = new WebView(this);
-        webView.setBackgroundColor(0xFFFFFFFF);
-        setContentView(webView);
-
-        WebSettings s = webView.getSettings();
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setBuiltInZoomControls(false);
-        s.setDisplayZoomControls(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
-        s.setSupportMultipleWindows(false);
-        s.setLoadsImagesAutomatically(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-
-        webView.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-                if (scheme.equals("http") || scheme.equals("https")) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                catch (Exception ignored) {}
-                return true;
-            }
-            @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                super.onPageStarted(view, url, favicon);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String scheme = r.getUrl().getScheme();
+                return !(scheme.equals("http") || scheme.equals("https"));
             }
         });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                    FileChooserParams params) {
-                if (uploadCallback != null) uploadCallback.onReceiveValue(null);
-                uploadCallback = callback;
-                try {
-                    Intent intent = params.createIntent();
-                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
-                    return true;
-                } catch (Exception e) {
-                    uploadCallback = null;
-                    return false;
-                }
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (chooser != null) chooser.onReceiveValue(null);
+                chooser = cb;
+                try { startActivityForResult(p.createIntent(), FILE_REQUEST); return true; }
+                catch (Exception e) { chooser = null; return false; }
             }
         });
-
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                startActivity(i);
-            } catch (Exception e) {
-                Toast.makeText(this, "Tidak dapat membuka tautan unduhan", Toast.LENGTH_SHORT).show();
-            }
+        web.setDownloadListener((u, ua, cd, mt, len) -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
+            catch (Exception e) { Toast.makeText(this, "Tidak dapat membuka unduhan", Toast.LENGTH_SHORT).show(); }
         });
-
-        if (savedInstanceState == null) webView.loadUrl(HOME);
-        else webView.restoreState(savedInstanceState);
+        if (state == null) web.loadUrl(URL); else web.restoreState(state);
     }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER_REQUEST && uploadCallback != null) {
-            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
-            uploadCallback.onReceiveValue(results);
-            uploadCallback = null;
+    @Override protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req == FILE_REQUEST && chooser != null) {
+            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            chooser = null;
         }
     }
-
-    @Override protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        webView.saveState(outState);
-    }
-
-    @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
-    }
-
-    @Override protected void onDestroy() {
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
-        super.onDestroy();
-    }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+    @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 }
