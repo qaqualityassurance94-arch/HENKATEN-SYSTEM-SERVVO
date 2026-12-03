@@ -270,10 +270,10 @@ private fun HenkatenNativeApp() {
             if (info.isNotBlank()) MessageStrip(info, false) { info = "" }
             when (page) {
                 "Beranda" -> DashboardScreen(henkaten, mom, safety, fiveR, activeSession)
-                "Henkaten" -> HenkatenScreen(henkaten, activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf("Henkaten 4M", row) }; exportBytes=bytes; pdfPreviewName="Henkaten_${row.cell(3).ifBlank { row.cell(0) }}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
-                "MoM" -> GenericModuleScreen("MoM Weekly Review", "MOM", mom, listOf("ID", "Tanggal", "Ruangan", "Peserta"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("MoM", mom, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf("MoM Weekly Review", row) }; exportBytes=bytes; pdfPreviewName="MoM_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
-                "Safety" -> GenericModuleScreen("Safety Factory", "SAFETY", safety, listOf("ID", "Tanggal Open", "Tanggal Close", "Lokasi", "Area", "Temuan Bahaya", "Saran / Rekomendasi", "Foto Sebelum (Evidence)", "Status", "Peraturan Perundangan", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("Safety", safety, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf("Safety Factory", row) }; exportBytes=bytes; pdfPreviewName="Safety_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
-                "5R" -> GenericModuleScreen("Temuan 5S / 5R Factory", "5R", fiveR, listOf("ID", "Tanggal Open", "Tanggal Close", "Area", "Temuan Negatif", "Rekomendasi / Standard", "Foto Sebelum (Evidence)", "Status", "Peraturan / Standard", "Kategori 5R", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("5R", fiveR, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf("Temuan 5R", row) }; exportBytes=bytes; pdfPreviewName="5R_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
+                "Henkaten" -> HenkatenScreen(henkaten, activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Henkaten 4M", row) }; exportBytes=bytes; pdfPreviewName="Henkaten_${row.cell(3).ifBlank { row.cell(0) }}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
+                "MoM" -> GenericModuleScreen("MoM Weekly Review", "MOM", mom, listOf("ID", "Tanggal", "Ruangan", "Peserta"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("MoM", mom, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "MoM Weekly Review", row) }; exportBytes=bytes; pdfPreviewName="MoM_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
+                "Safety" -> GenericModuleScreen("Safety Factory", "SAFETY", safety, listOf("ID", "Tanggal Open", "Tanggal Close", "Lokasi", "Area", "Temuan Bahaya", "Saran / Rekomendasi", "Foto Sebelum (Evidence)", "Status", "Peraturan Perundangan", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("Safety", safety, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Safety Factory", row) }; exportBytes=bytes; pdfPreviewName="Safety_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
+                "5R" -> GenericModuleScreen("Temuan 5S / 5R Factory", "5R", fiveR, listOf("ID", "Tanggal Open", "Tanggal Close", "Area", "Temuan Negatif", "Rekomendasi / Standard", "Foto Sebelum (Evidence)", "Status", "Peraturan / Standard", "Kategori 5R", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("5R", fiveR, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Temuan 5R", row) }; exportBytes=bytes; pdfPreviewName="5R_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
                 "Referensi" -> ReferenceScreen(references) { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { error = "Tidak dapat membuka tautan." } }
                 "Backup" -> BackupScreen(activeSession, onBackup = {
                     scope.launch {
@@ -663,42 +663,259 @@ private fun fetchReportBitmap(urlRaw: String): Bitmap? {
     return runCatching { OkHttpClient.Builder().followRedirects(true).build().newCall(Request.Builder().url(url).build()).execute().use { res -> if(res.isSuccessful) res.body?.byteStream()?.use { BitmapFactory.decodeStream(it) } else null } }.getOrNull()
 }
 
-private fun makeRecordPdf(title: String, row: JsonArray): ByteArray {
-    val doc=PdfDocument(); val paint=Paint(Paint.ANTI_ALIAS_FLAG); val landscape=title.contains("MoM",true) || title.contains("Safety",true) || title.contains("5R",true); val pageW=if(landscape) 842 else 595; val pageH=if(landscape) 595 else 842
-    paint.color=android.graphics.Color.BLACK; paint.textSize=11f
-    var pageNo=0; var page:PdfDocument.Page?=null; var y=0f
-    fun startPage() { pageNo++; page=doc.startPage(PdfDocument.PageInfo.Builder(pageW,pageH,pageNo).create()); y=42f; val p=Paint(paint).apply{color=android.graphics.Color.rgb(180,20,28);textSize=17f;typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)}; page!!.canvas.drawText(title,36f,y,p); y+=30f }
-    fun nextPageIfNeeded(height:Float) { if(y+height>pageH-38) { doc.finishPage(page!!); startPage() } }
-    fun line(label:String,value:String) { val words=value.ifBlank{"-"}.split(Regex("\\s+")); val lines=mutableListOf<String>(); var cur=""; for(w in words){val t=if(cur.isEmpty()) w else "$cur $w"; if(paint.measureText(t)>350f && cur.isNotEmpty()){lines.add(cur);cur=w}else cur=t}; if(cur.isNotEmpty())lines.add(cur); nextPageIfNeeded((lines.size+1)*16f+5f); val lp=Paint(paint).apply{typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)}; page!!.canvas.drawText(label,38f,y,lp); lines.forEachIndexed{idx,str->page!!.canvas.drawText(str.take(95),190f,y+idx*15f,paint)}; y+=lines.size*15f+8f }
-    fun photo(label:String,index:Int) { val url=row.cell(index); val bmp=fetchReportBitmap(url); nextPageIfNeeded(165f); val lp=Paint(paint).apply{typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)}; page!!.canvas.drawText(label,38f,y,lp); y+=8f; if(bmp!=null){val maxW=500f;val maxH=135f;val scale=minOf(maxW/bmp.width,maxH/bmp.height);val w=bmp.width*scale;val h=bmp.height*scale;page!!.canvas.drawBitmap(bmp,null,android.graphics.RectF(45f,y,45f+w,y+h),Paint(Paint.ANTI_ALIAS_FLAG));y+=h+12f;bmp.recycle()}else{page!!.canvas.drawText("Foto tidak dapat dimuat dari Google Drive",45f,y+18f,paint);y+=35f} }
-    startPage()
-    if(title.contains("MoM",true)) {
-        line("ID MoM",row.cell(0));line("Tanggal",row.cell(1));line("Ruangan",row.cell(2));line("Peserta",row.cell(3));photo("Foto Board",4);photo("Foto Meeting",5)
-        nextPageIfNeeded(32f); val header=Paint(paint).apply{typeface=android.graphics.Typeface.DEFAULT_BOLD}; page!!.canvas.drawText("NO   ITEM REVIEW / KETERANGAN / ACTION PLAN / PIC / DUE DATE / STATUS",38f,y,header);y+=20f
-        val items=runCatching{JsonParser.parseString(row.cell(6)).asJsonArray}.getOrNull(); items?.forEachIndexed{idx,el-> if(el.isJsonObject){val o=el.asJsonObject;line("Item ${idx+1}",o.get("item").str("-"));line("Keterangan",o.get("keterangan").str("-"));line("Action Plan",o.get("action").str("-"));line("PIC",o.get("pic").str("-"));line("Due Date",o.get("dueDate").str("-"));line("Status",o.get("status").str("-"))} }
-    } else if(title.contains("Safety",true) || title.contains("5R",true)) {
-        val isSafety=title.contains("Safety",true)
-        val docCode=if(isSafety) "FOSMT.HSE.08" else "FOSMT.HSE.09"
-        val reportTitle=if(isSafety) "HENKATEN TEMUAN SAFETY FACTORY" else "HENKATEN TEMUAN 5S / 5R FACTORY"
-        val meta=Paint(paint).apply{typeface=android.graphics.Typeface.DEFAULT_BOLD;textSize=11f}
-        page!!.canvas.drawText("PT SERVVO FIRE INDONESIA",38f,y,meta);page!!.canvas.drawText(docCode,(pageW-115).toFloat(),y,meta);y+=19f
-        page!!.canvas.drawText(reportTitle,38f,y,Paint(meta).apply{textSize=15f});y+=24f
-        page!!.canvas.drawText("Periode / Tanggal: ${row.cell(1)}",38f,y,meta)
-        page!!.canvas.drawText("Lokasi / Area: ${if(isSafety) row.cell(3)+" ("+row.cell(4)+")" else row.cell(3)}",430f,y,meta);y+=24f
-        val headers=listOf("Temuan (Negatif)","Evidence / Foto Temuan","Saran / Rekomendasi","Peraturan / Perundangan","Temuan Henkaten","Improvement Activity","Tanggal Open","Tanggal Close","Status")
-        val values=if(isSafety) listOf(row.cell(5),"",row.cell(6),row.cell(9),"",row.cell(11),row.cell(1),row.cell(2),row.cell(8)) else listOf(row.cell(4),"",row.cell(5),row.cell(8),"",row.cell(11),row.cell(1),row.cell(2),row.cell(7))
-        val photo1=fetchReportBitmap(row.cell(if(isSafety) 7 else 6));val photo2=fetchReportBitmap(row.cell(10))
-        val widths=floatArrayOf(105f,88f,105f,100f,88f,100f,55f,55f,65f);val x0=38f;val headY=y;val headH=48f;val rowH=170f
-        var xx=x0
-        headers.forEachIndexed{i,hdr->val rect=android.graphics.RectF(xx,headY,xx+widths[i],headY+headH);page!!.canvas.drawRect(rect,Paint(paint).apply{style=Paint.Style.STROKE;strokeWidth=1f});val words=hdr.split(" ");var cy=headY+16f;var ln="";for(w in words){val t=if(ln.isEmpty())w else "$ln $w";if(paint.measureText(t)>widths[i]-6){page!!.canvas.drawText(ln,xx+3,cy,meta);cy+=12;ln=w}else ln=t};if(ln.isNotEmpty())page!!.canvas.drawText(ln,xx+3,cy,meta);xx+=widths[i]}
-        xx=x0
-        headers.forEachIndexed{i,_->val rect=android.graphics.RectF(xx,headY+headH,xx+widths[i],headY+headH+rowH);page!!.canvas.drawRect(rect,Paint(paint).apply{style=Paint.Style.STROKE;strokeWidth=1f});if(i==1 && photo1!=null){val scale=minOf((widths[i]-8)/photo1.width,(rowH-8)/photo1.height);val w=photo1.width*scale;val h=photo1.height*scale;page!!.canvas.drawBitmap(photo1,null,android.graphics.RectF(xx+4,headY+headH+4,xx+4+w,headY+headH+4+h),Paint(Paint.ANTI_ALIAS_FLAG))}else if(i==4 && photo2!=null){val scale=minOf((widths[i]-8)/photo2.width,(rowH-8)/photo2.height);val w=photo2.width*scale;val h=photo2.height*scale;page!!.canvas.drawBitmap(photo2,null,android.graphics.RectF(xx+4,headY+headH+4,xx+4+w,headY+headH+4+h),Paint(Paint.ANTI_ALIAS_FLAG))}else{val txt=values[i].ifBlank{"-"};val maxW=widths[i]-8;val words=txt.split(Regex("\\s+"));var cy=headY+headH+16f;var ln="";for(w in words){val t=if(ln.isEmpty())w else "$ln $w";if(paint.measureText(t)>maxW){page!!.canvas.drawText(ln.take(35),xx+4,cy,paint);cy+=13;ln=w}else ln=t};if(ln.isNotEmpty())page!!.canvas.drawText(ln.take(35),xx+4,cy,paint)};xx+=widths[i]}
-        photo1?.recycle();photo2?.recycle();y=headY+headH+rowH+22f
-    } else {
-        val labs=listOf("ID Henkaten","Tanggal","Kategori","No Dokumen","Lokasi","Deskripsi","Lot Tanggal","Alasan")
-        labs.forEachIndexed{i,l->line(l,row.cell(i))};line("Verifikasi",row.cell(9));line("Status",row.cell(10));line("Keterangan",row.cell(11));photo("Foto Lampiran",8)
+private fun makeRecordPdf(context: Context, title: String, row: JsonArray): ByteArray {
+    val isMom = title.contains("MoM", true)
+    val isSafety = title.contains("Safety", true)
+    val isFiveR = title.contains("5R", true)
+    val isHenkaten = !isMom && !isSafety && !isFiveR
+    val landscape = isMom || isSafety || isFiveR
+    val pageW = if (landscape) 842 else 595
+    val pageH = if (landscape) 595 else 842
+    val doc = PdfDocument()
+    val black = android.graphics.Color.BLACK
+    val gray = android.graphics.Color.rgb(242, 242, 242)
+    val red = android.graphics.Color.rgb(227, 30, 36)
+    val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; style = Paint.Style.STROKE; strokeWidth = 0.8f }
+    val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; textSize = if (landscape) 9f else 10f; typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL) }
+    val boldPaint = Paint(bodyPaint).apply { typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) }
+    val titlePaint = Paint(boldPaint).apply { color = black; textSize = 15f; textAlign = Paint.Align.CENTER }
+    val smallPaint = Paint(bodyPaint).apply { textSize = 8f }
+    val servvoLogo = BitmapFactory.decodeResource(context.resources, R.drawable.pdf_servvo_logo)
+    val safetyLogo = BitmapFactory.decodeResource(context.resources, R.drawable.pdf_safety_logo)
+    var pageNo = 0
+    var page: PdfDocument.Page? = null
+    var y = 0f
+
+    fun startPage() {
+        pageNo++
+        page = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create())
+        y = 24f
     }
-    doc.finishPage(page!!);val out=ByteArrayOutputStream();doc.writeTo(out);doc.close();return out.toByteArray()
+    fun finishPage() { page?.let { doc.finishPage(it) }; page = null }
+    fun wrap(text: String, paint: Paint, maxWidth: Float): List<String> {
+        val clean = text.ifBlank { "-" }.replace("\r", " ").replace("\n", " ").trim()
+        val words = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val out = mutableListOf<String>()
+        var line = ""
+        words.forEach { word ->
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (paint.measureText(candidate) > maxWidth && line.isNotEmpty()) { out.add(line); line = word }
+            else line = candidate
+        }
+        if (line.isNotEmpty()) out.add(line)
+        return if (out.isEmpty()) listOf("-") else out
+    }
+    fun drawLogo(canvas: android.graphics.Canvas, bitmap: Bitmap, left: Float, top: Float, maxW: Float, maxH: Float) {
+        val scale = minOf(maxW / bitmap.width.toFloat(), maxH / bitmap.height.toFloat())
+        val w = bitmap.width * scale; val h = bitmap.height * scale
+        canvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + w, top + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+    fun headerHenkaten() {
+        val c = page!!.canvas
+        drawLogo(c, servvoLogo, 28f, y, 150f, 48f)
+        val center = pageW / 2f
+        c.drawText("PT SERVVO FIRE INDONESIA", center, y + 20f, titlePaint)
+        c.drawText("LEMBAR RINGKASAN HENKATEN", center, y + 39f, Paint(titlePaint).apply { color = red; textSize = 12f })
+        y += 65f
+        c.drawLine(28f, y, pageW - 28f, y, borderPaint); y += 12f
+    }
+    fun headerMom() {
+        val c = page!!.canvas
+        c.drawText("MOM WEEKLY REVIEW HENKATEN", pageW / 2f, y + 16f, Paint(titlePaint).apply { textSize = 16f })
+        y += 34f
+        c.drawLine(24f, y, pageW - 24f, y, borderPaint); y += 10f
+    }
+    fun drawCellText(canvas: android.graphics.Canvas, text: String, rect: android.graphics.RectF, paint: Paint, padding: Float = 5f, lineHeight: Float = 12f) {
+        val lines = wrap(text, paint, rect.width() - padding * 2)
+        var ty = rect.top + padding + paint.textSize
+        lines.forEach { ln ->
+            if (ty <= rect.bottom - 2f) canvas.drawText(ln, rect.left + padding, ty, paint)
+            ty += lineHeight
+        }
+    }
+    fun drawGridRow(labels: List<String>, values: List<String>, widths: FloatArray, startX: Float, fontSize: Float = 9f) {
+        val p = Paint(bodyPaint).apply { textSize = fontSize }
+        val hp = Paint(boldPaint).apply { textSize = fontSize; color = black }
+        val wrapped = values.indices.map { wrap(values[it], p, widths[it] - 10f) }
+        val height = maxOf(34f, (wrapped.maxOfOrNull { it.size } ?: 1) * (fontSize + 3f) + 12f)
+        if (y + height > pageH - 28f && pageNo > 0) { finishPage(); startPage() }
+        var x = startX
+        labels.forEachIndexed { i, label ->
+            val r = android.graphics.RectF(x, y, x + widths[i], y + height)
+            page!!.canvas.drawRect(r, borderPaint)
+            val headR = android.graphics.RectF(x, y, x + widths[i], y + 18f)
+            page!!.canvas.drawRect(headR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL })
+            page!!.canvas.drawRect(headR, borderPaint)
+            drawCellText(page!!.canvas, label, headR, hp, 4f, 10f)
+            drawCellText(page!!.canvas, values[i], android.graphics.RectF(x, y + 18f, x + widths[i], y + height), p, 4f, fontSize + 3f)
+            x += widths[i]
+        }
+        y += height
+    }
+    fun drawImageCell(canvas: android.graphics.Canvas, bitmap: Bitmap?, rect: android.graphics.RectF, label: String) {
+        canvas.drawRect(rect, borderPaint)
+        if (bitmap == null) { drawCellText(canvas, "Foto tidak tersedia", rect, smallPaint, 4f, 10f); return }
+        val maxW = rect.width() - 8f; val maxH = rect.height() - 8f
+        val scale = minOf(maxW / bitmap.width.toFloat(), maxH / bitmap.height.toFloat())
+        val w = bitmap.width * scale; val h = bitmap.height * scale
+        val left = rect.left + (rect.width() - w) / 2f
+        val top = rect.top + (rect.height() - h) / 2f
+        canvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + w, top + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+
+    startPage()
+    when {
+        isHenkaten -> {
+            headerHenkaten()
+            val labels = listOf("ID Henkaten", "Tanggal", "Kategori", "No. Dokumen", "Lokasi", "Tgl. Implementasi", "Status", "Verifikasi")
+            val values = listOf(row.cell(0), row.cell(1), row.cell(2), row.cell(3), row.cell(4), row.cell(6), row.cell(10), row.cell(9))
+            val widths = floatArrayOf(95f, 65f, 70f, 85f, 95f, 129f)
+            drawGridRow(labels.take(6), values.take(6), widths, 28f, 9f)
+            drawGridRow(listOf("Status", "Verifikasi", "Kategori", "No. Dokumen"), listOf(row.cell(10), row.cell(9), row.cell(2), row.cell(3)), floatArrayOf(135f, 135f, 135f, 134f), 28f, 9f)
+            val widths2 = floatArrayOf(269.5f, 269.5f)
+            drawGridRow(listOf("Deskripsi Perubahan", "Reason & Target"), listOf(row.cell(5), row.cell(7)), widths2, 28f, 9f)
+            drawGridRow(listOf("Monitoring 3 Bulan Setelah Implementasi", "Keterangan Tambahan"), listOf(row.cell(11), ""), widths2, 28f, 9f)
+            val photo = fetchReportBitmap(row.cell(8))
+            val ph = 220f
+            if (y + ph > pageH - 25f) { finishPage(); startPage() }
+            page!!.canvas.drawText("FOTO LAMPIRAN DOKUMENTASI", 28f, y + 13f, boldPaint); y += 20f
+            val box = android.graphics.RectF(28f, y, pageW - 28f, y + ph)
+            page!!.canvas.drawRect(box, borderPaint)
+            if (photo != null) {
+                val scale = minOf((box.width() - 16f) / photo.width, (box.height() - 16f) / photo.height)
+                val w = photo.width * scale; val h = photo.height * scale
+                page!!.canvas.drawBitmap(photo, null, android.graphics.RectF(box.centerX() - w/2, box.centerY() - h/2, box.centerX() + w/2, box.centerY() + h/2), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                photo.recycle()
+            } else drawCellText(page!!.canvas, "Foto tidak tersedia", box, bodyPaint)
+        }
+        isMom -> {
+            headerMom()
+            val meeting = fetchReportBitmap(row.cell(5))
+            val left = 28f; val top = y; val right = pageW - 28f
+            val imageRect = android.graphics.RectF(right - 170f, top, right, top + 105f)
+            val metaRect = android.graphics.RectF(left, top, right - 185f, top + 105f)
+            page!!.canvas.drawRect(metaRect, borderPaint)
+            drawCellText(page!!.canvas, "Tanggal : ${row.cell(1)}\nRuangan : ${row.cell(2)}\nPeserta : ${row.cell(3)}", metaRect, bodyPaint, 8f, 18f)
+            drawImageCell(page!!.canvas, meeting, imageRect, "Foto Meeting")
+            meeting?.recycle()
+            y = top + 118f
+            val tableX = 24f
+            val widths = floatArrayOf(34f, 120f, 190f, 190f, 75f, 95f, 80f)
+            val heads = listOf("NO", "ITEM", "KETERANGAN", "ACTION", "PIC", "DUE DATE", "STATUS")
+            var x = tableX
+            val headH = 28f
+            heads.forEachIndexed { i, h ->
+                val r = android.graphics.RectF(x, y, x + widths[i], y + headH)
+                page!!.canvas.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL })
+                page!!.canvas.drawRect(r, borderPaint)
+                drawCellText(page!!.canvas, h, r, boldPaint, 3f, 10f)
+                x += widths[i]
+            }
+            y += headH
+            val items = runCatching { JsonParser.parseString(row.cell(6)).asJsonArray }.getOrNull()
+            items?.forEachIndexed { idx, el ->
+                if (el.isJsonObject) {
+                    val o = el.asJsonObject
+                    val vals = listOf((idx + 1).toString(), o.get("item").str("-"), o.get("keterangan").str("-"), o.get("action").str("-"), o.get("pic").str("-"), o.get("dueDate").str("-"), o.get("status").str("-"))
+                    val wrapped = vals.indices.map { wrap(vals[it], bodyPaint, widths[it] - 8f) }
+                    val h = maxOf(34f, (wrapped.maxOfOrNull { it.size } ?: 1) * 12f + 10f)
+                    if (y + h > pageH - 24f) {
+                        finishPage(); startPage(); y = 30f
+                        page!!.canvas.drawText("MOM WEEKLY REVIEW HENKATEN (LANJUTAN)", pageW / 2f, y, Paint(titlePaint).apply { textSize = 13f })
+                        y += 18f
+                        x = tableX
+                        heads.forEachIndexed { hi, head ->
+                            val hr = android.graphics.RectF(x, y, x + widths[hi], y + headH)
+                            page!!.canvas.drawRect(hr, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL })
+                            page!!.canvas.drawRect(hr, borderPaint)
+                            drawCellText(page!!.canvas, head, hr, boldPaint, 3f, 10f)
+                            x += widths[hi]
+                        }
+                        y += headH
+                    }
+                    x = tableX
+                    vals.forEachIndexed { i, v ->
+                        val r = android.graphics.RectF(x, y, x + widths[i], y + h)
+                        page!!.canvas.drawRect(r, borderPaint)
+                        drawCellText(page!!.canvas, v, r, bodyPaint, 4f, 12f)
+                        x += widths[i]
+                    }
+                    y += h
+                }
+            }
+            if (items == null || items.size() == 0) {
+                val r = android.graphics.RectF(tableX, y, pageW - 24f, y + 34f); page!!.canvas.drawRect(r, borderPaint); drawCellText(page!!.canvas, "Tidak ada item review", r, bodyPaint)
+            }
+        }
+        isSafety || isFiveR -> {
+            val c = page!!.canvas
+            drawLogo(c, servvoLogo, 24f, y, 125f, 42f)
+            drawLogo(c, safetyLogo, pageW - 82f, y - 2f, 54f, 50f)
+            val docCode = if (isSafety) "FOSMT.HSE.08" else "FOSMT.HSE.09"
+            val reportTitle = if (isSafety) "HENKATEN TEMUAN SAFETY FACTORY" else "HENKATEN TEMUAN 5S / 5R FACTORY"
+            c.drawText(reportTitle, pageW / 2f, y + 18f, titlePaint)
+            c.drawText("PT SERVVO FIRE INDONESIA", pageW / 2f, y + 34f, Paint(boldPaint).apply { textAlign = Paint.Align.CENTER; textSize = 10f })
+            c.drawText(docCode, pageW - 100f, y + 58f, smallPaint)
+            y += 68f
+            c.drawLine(24f, y, pageW - 24f, y, borderPaint); y += 8f
+            val loc = if (isSafety) "${row.cell(3)} (${row.cell(4)})" else row.cell(3)
+            c.drawText("Periode / Tanggal: ${row.cell(1)}", 26f, y + 10f, boldPaint)
+            c.drawText("Lokasi / Area: $loc", 430f, y + 10f, boldPaint); y += 22f
+            val headers = listOf("Temuan (Negatif)", "Evidence / Foto Temuan", "Saran / Rekomendasi", "Peraturan / Perundangan", "Temuan Henkaten", "Improvement Activity", "Tgl Open", "Tgl Close", "Status")
+            val values = if (isSafety) listOf(row.cell(5), "", row.cell(6), row.cell(9), "", row.cell(11), row.cell(1), row.cell(2), row.cell(8))
+                         else listOf(row.cell(4), "", row.cell(5), row.cell(8), "", row.cell(11), row.cell(1), row.cell(2), row.cell(7))
+            val before = fetchReportBitmap(row.cell(if (isSafety) 7 else 6))
+            val after = fetchReportBitmap(row.cell(10))
+            val widths = floatArrayOf(112f, 88f, 112f, 105f, 88f, 105f, 55f, 55f, 74f)
+            val x0 = 24f
+            val headH = 38f
+            var x = x0
+            headers.forEachIndexed { i, h ->
+                val r = android.graphics.RectF(x, y, x + widths[i], y + headH)
+                c.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL })
+                c.drawRect(r, borderPaint)
+                drawCellText(c, h, r, boldPaint, 3f, 10f)
+                x += widths[i]
+            }
+            y += headH
+            val textPaint = Paint(bodyPaint).apply { textSize = 8f }
+            val textLines = values.mapIndexed { i, v -> if (i == 1 || i == 4) emptyList() else wrap(v, textPaint, widths[i] - 8f) }
+            val dynamicHeight = maxOf(104f, (textLines.maxOfOrNull { it.size } ?: 1) * 10f + 12f)
+            var tableCanvas = page!!.canvas
+            if (y + dynamicHeight > pageH - 25f) {
+                finishPage(); startPage(); tableCanvas = page!!.canvas
+                drawLogo(tableCanvas, servvoLogo, 24f, y, 125f, 42f)
+                drawLogo(tableCanvas, safetyLogo, pageW - 82f, y - 2f, 54f, 50f)
+                tableCanvas.drawText(reportTitle, pageW / 2f, y + 18f, titlePaint)
+                tableCanvas.drawText("PT SERVVO FIRE INDONESIA", pageW / 2f, y + 34f, Paint(boldPaint).apply { textAlign = Paint.Align.CENTER; textSize = 10f })
+                tableCanvas.drawText(docCode, pageW - 100f, y + 58f, smallPaint)
+                y += 68f
+                var hx = x0
+                headers.forEachIndexed { hi, head ->
+                    val hr = android.graphics.RectF(hx, y, hx + widths[hi], y + headH)
+                    tableCanvas.drawRect(hr, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL })
+                    tableCanvas.drawRect(hr, borderPaint)
+                    drawCellText(tableCanvas, head, hr, boldPaint, 3f, 10f)
+                    hx += widths[hi]
+                }
+                y += headH
+            }
+            x = x0
+            headers.forEachIndexed { i, _ ->
+                val r = android.graphics.RectF(x, y, x + widths[i], y + dynamicHeight)
+                if (i == 1) drawImageCell(tableCanvas, before, r, "Foto Evidence")
+                else if (i == 4) drawImageCell(tableCanvas, after, r, "Foto Sesudah")
+                else { tableCanvas.drawRect(r, borderPaint); drawCellText(tableCanvas, values[i], r, textPaint, 4f, 10f) }
+                x += widths[i]
+            }
+            before?.recycle(); after?.recycle()
+        }
+    }
+    finishPage()
+    servvoLogo.recycle(); safetyLogo.recycle()
+    val out = ByteArrayOutputStream()
+    doc.writeTo(out); doc.close()
+    return out.toByteArray()
 }
 
 private fun renderPdfPages(context: Context, bytes: ByteArray): List<Bitmap> {
