@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -438,43 +440,263 @@ private fun makeBulkHenkatenPdf(context: Context, rows: List<JsonArray>, month: 
 
 @Composable
 private fun GraphicsScreen(h: List<JsonArray>, safety: List<JsonArray>, fiveR: List<JsonArray>) {
-    val categories = listOf("Man", "Method", "Machine", "Material")
-    val counts = categories.map { c -> h.count { row -> row.cell(2).split(Regex("[,;/|]")).any { it.trim().equals(c, true) } } }
-    val total = (h.size + safety.size + fiveR.size).coerceAtLeast(1)
+    var module by remember { mutableStateOf("Henkaten") }
+    var month by remember { mutableStateOf("Semua") }
+    var year by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Semua") }
+    val source = when (module) { "Safety" -> safety; "5R" -> fiveR; else -> h }
+    val dateIndex = 1
+    val locationIndex = if (module == "Henkaten") 4 else 3
+    val statusIndex = when (module) { "Henkaten" -> 10; "Safety" -> 8; else -> 7 }
+    val filtered = source.filter { row ->
+        val date = row.cell(dateIndex)
+        (month == "Semua" || date.drop(5).take(2) == month) &&
+        (year.isBlank() || date.startsWith(year)) &&
+        (location.isBlank() || row.cell(locationIndex).contains(location, true)) &&
+        (status == "Semua" || row.cell(statusIndex).equals(status, true))
+    }
+    val statusOptions = if (module == "Henkaten") listOf("Semua", "OPEN", "CLOSE", "HOLD") else listOf("Semua", "OPEN", "CLOSE")
+    val categoryNames: List<String>
+    val categoryCounts: List<Int>
+    when (module) {
+        "Henkaten" -> {
+            categoryNames = listOf("Man", "Method", "Machine", "Material")
+            categoryCounts = categoryNames.map { c -> filtered.count { row -> row.cell(2).contains(c, true) } }
+        }
+        "5R" -> {
+            categoryNames = listOf("Seiri", "Seiton", "Seiso", "Seiketsu", "Shitsuke")
+            categoryCounts = categoryNames.map { c -> filtered.count { it.cell(9).contains(c, true) } }
+        }
+        else -> {
+            val areas = filtered.map { it.cell(4).ifBlank { "Lainnya" } }.distinct().sorted().take(6)
+            categoryNames = if (areas.isEmpty()) listOf("Belum ada data") else areas
+            categoryCounts = if (areas.isEmpty()) listOf(0) else areas.map { a -> filtered.count { it.cell(4).ifBlank { "Lainnya" } == a } }
+        }
+    }
+    val statusNames = if (module == "Henkaten") listOf("Close", "Open", "Hold") else listOf("Close", "Open")
+    val statusCounts = statusNames.map { st -> filtered.count { it.cell(statusIndex).equals(st, true) } }
+    val locations = filtered.map { it.cell(locationIndex).ifBlank { "Lainnya" } }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)
+    val palette = listOf(Color(0xFFE31E24), Color(0xFF198754), Color(0xFFFFC107), Color(0xFF0D6EFD), Color(0xFF7C3AED), Color(0xFF0891B2))
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("Grafik Henkaten", color = inkColor(), fontSize = 21.sp, fontWeight = FontWeight.Bold); Text("Ringkasan distribusi data dari Google Sheets", color = mutedColor(), fontSize = 12.sp) }
-        item { Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("Jumlah data per modul", color = inkColor(), fontWeight = FontWeight.Bold); listOf("Henkaten" to h.size, "Safety" to safety.size, "5R" to fiveR.size).forEach { (name, value) -> Column { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(name, color = inkColor()); Text(value.toString(), color = inkColor(), fontWeight = FontWeight.Bold) }; LinearProgressIndicator(progress = { value.toFloat() / total }, modifier = Modifier.fillMaxWidth().height(9.dp), color = ServvoRed, trackColor = pageColor()) } } } } }
-        item { Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Text("Distribusi Kategori Henkaten 4M", color = inkColor(), fontWeight = FontWeight.Bold); categories.forEachIndexed { i, name -> Column { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(name, color = inkColor()); Text(counts[i].toString(), color = inkColor(), fontWeight = FontWeight.Bold) }; LinearProgressIndicator(progress = { if (h.isEmpty()) 0f else counts[i].toFloat() / h.size }, modifier = Modifier.fillMaxWidth().height(9.dp), color = ServvoRed, trackColor = pageColor()) } } } } }
+        item {
+            Text("Grafik & Analisis", color = inkColor(), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Pantau Henkaten, Safety, dan 5R berdasarkan data Google Sheets", color = mutedColor(), fontSize = 12.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Pilih modul", color = inkColor(), fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("Henkaten", "Safety", "5R").forEach { v -> FilterChip(selected = module == v, onClick = { module = v; status = "Semua" }, label = { Text(v) }) } }
+                    Text("Filter grafik", color = inkColor(), fontWeight = FontWeight.SemiBold)
+                    NativeFilters(month, { month = it }, year, { year = it }, location, { location = it }, status, { status = it }, statusOptions)
+                    TextButton(onClick = { month = "Semua"; year = ""; location = ""; status = "Semua" }) { Text("Reset filter") }
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                MetricCard("Total $module", filtered.size, Icons.Default.Assessment, Modifier.weight(1f))
+                MetricCard("Lokasi", locations.size, Icons.Default.Place, Modifier.weight(1f))
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (module == "Henkaten") "Persentase Kategori 4M" else if (module == "5R") "Persentase Kategori 5R" else "Distribusi Temuan per Area", color = inkColor(), fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DonutChart(categoryCounts, palette, Modifier.size(148.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            categoryNames.forEachIndexed { i, name -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(9.dp).background(palette[i % palette.size], CircleShape))
+                                Text(name, color = inkColor(), fontSize = 11.sp, modifier = Modifier.weight(1f).padding(start = 6.dp))
+                                Text("${categoryCounts[i]}", color = inkColor(), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            } }
+                        }
+                    }
+                    Text("Persentase dihitung dari jumlah kategori yang tercatat; satu data Henkaten dapat masuk ke lebih dari satu kategori.", color = mutedColor(), fontSize = 10.sp)
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Status Progress", color = inkColor(), fontWeight = FontWeight.Bold)
+                    statusNames.forEachIndexed { i, name ->
+                        val color = when (name) { "Close" -> Color(0xFF198754); "Open" -> Color(0xFFFFB020); else -> Color(0xFFE31E24) }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(name, color = inkColor(), fontSize = 12.sp); Text("${statusCounts[i]} (${if (filtered.isEmpty()) 0 else statusCounts[i] * 100 / filtered.size}%)", color = inkColor(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                            LinearProgressIndicator(progress = { if (filtered.isEmpty()) 0f else statusCounts[i].toFloat() / filtered.size }, modifier = Modifier.fillMaxWidth().height(10.dp), color = color, trackColor = pageColor())
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Distribusi per Lokasi", color = inkColor(), fontWeight = FontWeight.Bold)
+                    if (locations.isEmpty()) Text("Belum ada data lokasi untuk filter ini.", color = mutedColor(), fontSize = 12.sp)
+                    locations.forEach { entry -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(entry.key, color = inkColor(), fontSize = 11.sp); Text(entry.value.toString(), color = inkColor(), fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                        LinearProgressIndicator(progress = { entry.value.toFloat() / (locations.maxOfOrNull { it.value } ?: 1).coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().height(7.dp), color = ServvoRed, trackColor = pageColor())
+                    } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DonutChart(values: List<Int>, colors: List<Color>, modifier: Modifier = Modifier) {
+    val total = values.sum()
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+            var start = -90f
+            val stroke = Stroke(width = size.minDimension * 0.20f)
+            if (total <= 0) drawArc(color = Color.LightGray.copy(alpha = 0.45f), startAngle = 0f, sweepAngle = 360f, useCenter = false, style = stroke)
+            else values.forEachIndexed { i, value ->
+                if (value > 0) { val sweep = value.toFloat() / total * 360f; drawArc(color = colors[i % colors.size], startAngle = start, sweepAngle = sweep, useCenter = false, style = stroke); start += sweep }
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(total.toString(), color = inkColor(), fontWeight = FontWeight.Black, fontSize = 22.sp)
+            Text("Total", color = mutedColor(), fontSize = 10.sp)
+        }
     }
 }
 
 private fun makeBulkSafety5RPdf(context: Context, module: String, rows: List<JsonArray>): ByteArray {
     require(rows.isNotEmpty()) { "Tidak ada data untuk dibuatkan summary." }
-    val doc = PdfDocument(); val w = 842; val h = 595
+    val isSafety = module.equals("SAFETY", true)
+    val doc = PdfDocument()
+    // Kanvas lebar mengikuti lembar summary web agar seluruh kolom terbaca dalam satu halaman landscape.
+    val pageW = 1365; val pageH = 768
     val black = android.graphics.Color.BLACK
-    val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; textSize = 8f }
+    val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; textSize = 8.5f }
+    val small = Paint(body).apply { textSize = 7.5f }
     val bold = Paint(body).apply { typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) }
-    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; style = Paint.Style.STROKE; strokeWidth = .6f }
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(232,235,240); style = Paint.Style.FILL }
+    val tinyBold = Paint(bold).apply { textSize = 7.5f }
+    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; style = Paint.Style.STROKE; strokeWidth = .7f }
+    val headerFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(224, 226, 230); style = Paint.Style.FILL }
+    val greenFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(25, 135, 84); style = Paint.Style.FILL }
+    val whiteBold = Paint(bold).apply { color = android.graphics.Color.WHITE; textSize = 8f; textAlign = Paint.Align.CENTER }
     val logo = BitmapFactory.decodeResource(context.resources, R.drawable.pdf_servvo_logo)
     val safetyLogo = BitmapFactory.decodeResource(context.resources, R.drawable.pdf_safety_logo)
-    var page: PdfDocument.Page? = null; var pageNo = 0; var y = 0f
-    val widths = floatArrayOf(30f, 70f, 62f, 72f, 130f, 120f, 85f, 95f, 80f)
-    val headers = listOf("No", "ID", "Tgl Open", "Area/Lokasi", "Temuan", "Rekomendasi", "Status", "Improvement Activity", "Kategori/Regulasi")
-    fun wrap(t: String, max: Float): List<String> { val out = mutableListOf<String>(); var line = ""; t.ifBlank { "-" }.replace("\n", " ").split(Regex("\\s+")).forEach { word -> val next = if(line.isBlank()) word else "$line $word"; if(body.measureText(next) > max && line.isNotBlank()) { out.add(line); line = word } else line = next }; if(line.isNotBlank()) out.add(line); return out.ifEmpty { listOf("-") } }
-    fun cell(canvas: android.graphics.Canvas, text: String, rect: android.graphics.RectF, paint: Paint) { canvas.drawRect(rect, border); val lines=wrap(text, rect.width()-7f); var yy=rect.top+12f; lines.forEach { if(yy<rect.bottom-3f) { canvas.drawText(it,rect.left+3.5f,yy,paint); yy+=10f } } }
-    fun startPage() { pageNo++; page=doc.startPage(PdfDocument.PageInfo.Builder(w,h,pageNo).create()); val c=page!!.canvas; y=18f; val scale=minOf(105f/logo.width,34f/logo.height); c.drawBitmap(logo,null,android.graphics.RectF(22f,y,22f+logo.width*scale,y+logo.height*scale),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)); val ss=minOf(54f/safetyLogo.width,42f/safetyLogo.height); c.drawBitmap(safetyLogo,null,android.graphics.RectF(w-78f,y-2f,w-78f+safetyLogo.width*ss,y-2f+safetyLogo.height*ss),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)); val title=Paint(bold).apply{textSize=13f;textAlign=Paint.Align.CENTER}; c.drawText("PT SERVVO FIRE INDONESIA",w/2f,y+14f,title); c.drawText(if(module=="SAFETY") "SUMMARY SAFETY FACTORY" else "SUMMARY TEMUAN 5S / 5R",w/2f,y+30f,title); y+=48f; var x=22f; headers.forEachIndexed { i, head -> val r=android.graphics.RectF(x,y,x+widths[i],y+26f); c.drawRect(r,fill); c.drawRect(r,border); c.drawText(head,x+4f,y+16f,bold); x+=widths[i] }; y+=26f }
-    fun nextIfNeeded(rowH: Float) { if(y+rowH>h-75f) { page?.let{doc.finishPage(it)}; startPage() } }
-    startPage()
-    rows.forEachIndexed { idx,row ->
-        val isSafety=module=="SAFETY"
-        val vals=if(isSafety) listOf((idx+1).toString(),row.cell(0),row.cell(1),"${row.cell(3)} / ${row.cell(4)}",row.cell(5),row.cell(6),row.cell(8),row.cell(11),row.cell(9)) else listOf((idx+1).toString(),row.cell(0),row.cell(1),row.cell(3),row.cell(4),row.cell(5),row.cell(7),row.cell(11),"${row.cell(9)} / ${row.cell(8)}")
-        val lines=vals.mapIndexed { i,v -> wrap(v,widths[i]-7f) }; val rh=maxOf(35f,(lines.maxOfOrNull{it.size}?:1)*10f+8f); nextIfNeeded(rh); var x=22f; vals.forEachIndexed { i,v -> val rect=android.graphics.RectF(x,y,x+widths[i],y+rh); cell(page!!.canvas,v,rect,body); x+=widths[i] }; y+=rh
-        val before=fetchReportBitmap(row.cell(if(isSafety) 7 else 6)); val after=fetchReportBitmap(row.cell(10)); if(before!=null || after!=null) { nextIfNeeded(112f); val c=page!!.canvas; c.drawText("Evidence Sebelum",24f,y+10f,bold); c.drawText("Evidence Sesudah",w/2f+8f,y+10f,bold); val r1=android.graphics.RectF(24f,y+16f,w/2f-12f,y+105f); val r2=android.graphics.RectF(w/2f+8f,y+16f,w-24f,y+105f); c.drawRect(r1,border); c.drawRect(r2,border); fun draw(b:Bitmap?,r:android.graphics.RectF){ if(b!=null){val sc=minOf((r.width()-6)/b.width,(r.height()-6)/b.height);val ww=b.width*sc;val hh=b.height*sc;c.drawBitmap(b,null,android.graphics.RectF(r.centerX()-ww/2,r.centerY()-hh/2,r.centerX()+ww/2,r.centerY()+hh/2),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG));b.recycle()} }; draw(before,r1);draw(after,r2); y+=112f }
+    val widths = floatArrayOf(45f, 92f, 205f, 120f, 178f, 170f, 120f, 178f, 78f, 78f, 76f)
+    val headers = listOf("No", "Periode/Bulan", "Temuan Negatif", "Evidence", "Saran / Rekomendasi", "Peraturan / Perundangan", "Henkaten", "Improvement Activity", "Open", "Close", "Status")
+    val totalWidth = widths.sum()
+    val left = (pageW - totalWidth) / 2f
+    var page: PdfDocument.Page? = null
+    var y = 0f
+    var pageNo = 0
+
+    fun wrap(text: String, maxWidth: Float, paint: Paint): List<String> {
+        val result = mutableListOf<String>(); var line = ""
+        text.ifBlank { "-" }.replace("\n", " ").split(Regex("\\s+")).forEach { word ->
+            val next = if (line.isBlank()) word else "$line $word"
+            if (paint.measureText(next) > maxWidth && line.isNotBlank()) { result.add(line); line = word } else line = next
+        }
+        if (line.isNotBlank()) result.add(line)
+        return result.ifEmpty { listOf("-") }
     }
-    if(y>h-78f){page?.let{doc.finishPage(it)};startPage()}
-    val center=Paint(bold).apply{textSize=9f;textAlign=Paint.Align.CENTER}; page!!.canvas.drawText("Dilaporkan Oleh,",w-110f,h-54f,center); page!!.canvas.drawText("Hermawan .s",w-110f,h-28f,center); page!!.canvas.drawText("QA Supervisor",w-110f,h-15f,center)
-    page?.let{doc.finishPage(it)}; logo.recycle(); safetyLogo.recycle(); val out=ByteArrayOutputStream();doc.writeTo(out);doc.close();return out.toByteArray()
+    fun drawCell(canvas: android.graphics.Canvas, rect: android.graphics.RectF, text: String, paint: Paint, center: Boolean = false) {
+        canvas.drawRect(rect, border)
+        val lines = wrap(text, rect.width() - 8f, paint)
+        val lineHeight = paint.textSize + 2f
+        val maxLines = ((rect.height() - 6f) / lineHeight).toInt().coerceAtLeast(1)
+        val shown = lines.take(maxLines)
+        var yy = rect.centerY() - (shown.size * lineHeight) / 2f + paint.textSize
+        shown.forEach { line ->
+            val x = if (center) rect.centerX() else rect.left + 4f
+            val p = if (center) Paint(paint).apply { textAlign = Paint.Align.CENTER } else paint
+            canvas.drawText(line, x, yy, p); yy += lineHeight
+        }
+    }
+    fun drawPhoto(canvas: android.graphics.Canvas, url: String, rect: android.graphics.RectF) {
+        canvas.drawRect(rect, border)
+        val bitmap = fetchReportBitmap(url)
+        if (bitmap != null) {
+            val scale = minOf((rect.width() - 8f) / bitmap.width, (rect.height() - 8f) / bitmap.height)
+            val dw = bitmap.width * scale; val dh = bitmap.height * scale
+            canvas.drawBitmap(bitmap, null, android.graphics.RectF(rect.centerX() - dw/2f, rect.centerY() - dh/2f, rect.centerX() + dw/2f, rect.centerY() + dh/2f), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            bitmap.recycle()
+        } else {
+            val p = Paint(body).apply { textAlign = Paint.Align.CENTER; color = android.graphics.Color.GRAY }
+            canvas.drawText("-", rect.centerX(), rect.centerY() + 3f, p)
+        }
+    }
+    fun startPage() {
+        pageNo++
+        page = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create())
+        val c = page!!.canvas
+        c.drawColor(android.graphics.Color.WHITE)
+        val logoScale = minOf(112f / logo.width, 36f / logo.height)
+        c.drawBitmap(logo, null, android.graphics.RectF(14f, 8f, 14f + logo.width * logoScale, 8f + logo.height * logoScale), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        val safetyScale = minOf(42f / safetyLogo.width, 42f / safetyLogo.height)
+        c.drawBitmap(safetyLogo, null, android.graphics.RectF(pageW - 52f - safetyLogo.width * safetyScale, 3f, pageW - 52f, 3f + safetyLogo.height * safetyScale), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        val title = Paint(bold).apply { textSize = 13f; textAlign = Paint.Align.CENTER }
+        c.drawText(if (isSafety) "HENKATEN TEMUAN SAFETY FACTORY" else "HENKATEN TEMUAN 5S FACTORY", pageW/2f, 19f, title)
+        val sub = Paint(body).apply { textSize = 9f; textAlign = Paint.Align.CENTER }
+        c.drawText("PT Servvo Fire Indonesia", pageW/2f, 31f, sub)
+        c.drawText("2026", pageW/2f, 42f, sub)
+        val meta = Paint(bold).apply { textSize = 9f }
+        val periods = rows.map { it.cell(1).take(7) }.filter { it.isNotBlank() }.distinct()
+        c.drawText("Periode : ${if (periods.size == 1) periods.first() else "Semua Periode"}", 8f, 58f, meta)
+        val locIndex = if (isSafety) 3 else 3
+        val locText = rows.map { it.cell(locIndex) }.filter { it.isNotBlank() }.distinct().let { if (it.size == 1) it.first() else "Semua Lokasi" }
+        val rightMeta = Paint(meta).apply { textAlign = Paint.Align.RIGHT }
+        c.drawText("Lokasi : $locText", pageW - 8f, 58f, rightMeta)
+        y = 65f
+        val top = y; val h1 = 20f; val h2 = 19f
+        var x = left
+        // Header dua tingkat seperti file web: Temuan dan Tanggal memiliki subkolom.
+        val groups = listOf(0 to 1, 1 to 1, 2 to 2, 4 to 1, 5 to 1, 6 to 1, 7 to 1, 8 to 2, 10 to 1)
+        val labels = listOf("No", "Periode/Bulan", "Temuan", "Saran / Rekomendasi", "Peraturan Perundangan", "Henkaten", "Improvement Activity", "Tanggal", "Status")
+        var col = 0
+        groups.forEachIndexed { gi, pair ->
+            val span = pair.second; val ww = (col until col + span).sumOf { widths[it].toDouble() }.toFloat()
+            val rect = android.graphics.RectF(x, top, x + ww, top + if (gi == 2 || gi == 7) h1 else h1 + h2)
+            c.drawRect(rect, headerFill); c.drawRect(rect, border)
+            val p = Paint(tinyBold).apply { textAlign = Paint.Align.CENTER }
+            c.drawText(labels[gi], rect.centerX(), rect.top + 13f, p)
+            if (gi == 2) { val splitX = x + widths[col]; c.drawLine(splitX, top + h1, splitX, top + h1 + h2, border); c.drawText("Negatif", x + widths[col]/2f, top + h1 + 13f, p); c.drawText("Evidence", splitX + widths[col+1]/2f, top + h1 + 13f, p) }
+            if (gi == 7) { val splitX = x + widths[col]; c.drawLine(splitX, top + h1, splitX, top + h1 + h2, border); c.drawText("Open", x + widths[col]/2f, top + h1 + 13f, p); c.drawText("Close", splitX + widths[col+1]/2f, top + h1 + 13f, p) }
+            x += ww; col += span
+        }
+        y += h1 + h2
+    }
+    startPage()
+    rows.forEachIndexed { index, row ->
+        val values = if (isSafety) listOf((index+1).toString(), row.cell(1), row.cell(5), "", row.cell(6), row.cell(9), "", row.cell(11), row.cell(1), row.cell(2), row.cell(8))
+            else listOf((index+1).toString(), row.cell(1), row.cell(4), "", row.cell(5), row.cell(8), "", row.cell(11), row.cell(1), row.cell(2), row.cell(7))
+        val textIndices = listOf(0,1,2,4,5,7,8,9,10)
+        val linesNeeded = textIndices.map { i -> wrap(values[i], widths[i] - 8f, if (i == 2 || i == 4 || i == 5 || i == 7) small else body).size }.maxOrNull() ?: 1
+        val rowHeight = maxOf(88f, linesNeeded * 10f + 12f)
+        if (y + rowHeight > pageH - 92f) { doc.finishPage(page!!); startPage() }
+        val canvas = page!!.canvas
+        var x = left
+        for (i in values.indices) {
+            val rect = android.graphics.RectF(x, y, x + widths[i], y + rowHeight)
+            when (i) {
+                3 -> drawPhoto(canvas, row.cell(if (isSafety) 7 else 6), rect)
+                6 -> drawPhoto(canvas, row.cell(10), rect)
+                10 -> { canvas.drawRect(rect, if (values[i].equals("CLOSE", true)) greenFill else headerFill); canvas.drawRect(rect, border); val p = Paint(whiteBold).apply { textSize = 8f }; canvas.drawText(values[i].uppercase().ifBlank { "OPEN" }, rect.centerX(), rect.centerY()+3f, p) }
+                else -> drawCell(canvas, rect, values[i], if (i == 2 || i == 4 || i == 5 || i == 7) small else body, center = i == 0 || i == 1 || i == 8 || i == 9)
+            }
+            x += widths[i]
+        }
+        y += rowHeight
+    }
+    if (y > pageH - 86f) { doc.finishPage(page!!); startPage() }
+    val sign = Paint(bold).apply { textSize = 9f; textAlign = Paint.Align.CENTER }
+    val signX = pageW - 96f
+    page!!.canvas.drawText("Dilaporkan Oleh,", signX, pageH - 48f, sign)
+    page!!.canvas.drawText(if (isSafety) "Agung Juni K." else "Agung Juni K.", signX, pageH - 20f, sign)
+    page!!.canvas.drawText(if (isSafety) "HSE Supervisor" else "HSE Supervisor", signX, pageH - 8f, Paint(body).apply { textSize = 8f; textAlign = Paint.Align.CENTER })
+    doc.finishPage(page!!)
+    logo.recycle(); safetyLogo.recycle()
+    val out = ByteArrayOutputStream(); doc.writeTo(out); doc.close(); return out.toByteArray()
 }
 
 @Composable
