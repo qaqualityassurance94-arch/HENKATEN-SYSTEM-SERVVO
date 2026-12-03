@@ -66,3 +66,22 @@ Build Android penuh belum dijalankan di lingkungan penyusunan paket ini. Jalanka
 
 ### Catatan kompatibilitas
 Update 4 mempertahankan endpoint Web App yang sama. Hanya file bridge yang ditambahkan/diperbarui; kode `Kode.gs` dan `Index.html` lama tidak perlu diganti. Pastikan versi bridge pada Apps Script sama dengan file dalam paket ini sebelum menguji upload Guest.
+
+
+## Update 5 (2026-12-03)
+- Guest dapat memperbarui foto lampiran Henkaten melalui aksi khusus `nativeUpdateHenkatenPhoto`; hak Guest tetap dibatasi hanya pada foto.
+- Form MoM native hanya menyediakan satu input foto Meeting; foto Board tidak lagi diminta untuk input/edit baru.
+- Summary PDF native untuk Safety dan 5R mengikuti filter daftar aktif, menampilkan evidence sebelum/sesudah jika URL Drive dapat diakses, pratinjau sebelum simpan, serta blok tanda tangan yang diratakan.
+- Data terbaru diurutkan paling atas pada Beranda, Henkaten, MoM, Safety, dan 5R.
+- Preferensi mode gelap disimpan pada perangkat.
+- Filter Beranda, Henkaten, Safety, dan 5R tertutup secara default saat halaman pertama kali dibuka.
+- Menambahkan halaman Grafik khusus pada navigasi bawah.
+
+Catatan: lakukan build melalui GitHub Actions dan uji dengan data uji sebelum dipakai operasional. Summary PDF Safety/5R merupakan laporan ringkasan native; lakukan perbandingan visual dengan PDF web sebelum menyatakan hasil identik.
+
+## Update 6 — Layout PDF Henkaten & MoM
+- PDF Henkaten individual memakai susunan metadata dua pasang kolom: ID Henkaten/Tanggal, Kategori/No. Dokumen, Lokasi/Tgl Implementasi, Status/Verifikasi.
+- Deskripsi Perubahan, Reason & Target, dan Monitoring 3 Bln Stlh Implementasi masing-masing menjadi baris penuh.
+- Foto Lampiran Dokumentasi ditempatkan pada bagian paling bawah dalam area terpisah.
+- PDF MoM menggunakan bingkai merah dan pita judul merah, metadata Tanggal/Ruangan/Peserta bertumpuk vertikal di kiri, foto Meeting di kanan atas, lalu tabel item di bawahnya. Teks tabel membungkus otomatis dan header diulang saat pindah halaman.
+- Perubahan ini khusus tata letak PDF individual Henkaten dan MoM; fungsi backend dan Google Sheets tidak diubah.

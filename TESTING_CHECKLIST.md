@@ -47,3 +47,13 @@
 - [ ] Pratinjau PDF terbuka sebagai halaman penuh, bukan dialog.
 - [ ] PDF gabungan Henkaten mengikuti filter yang sedang aktif, menyertakan foto, dan menampilkan tanda tangan QA Supervisor di bagian akhir.
 - [ ] Setelah menyimpan PDF, file dapat dibuka dan jumlah halaman sesuai.
+
+
+## Update 5 checks
+- [ ] Login sebagai Guest, buka Henkaten, pilih Update Foto, unggah foto, dan pastikan hanya kolom foto yang berubah.
+- [ ] Input/edit MoM hanya menampilkan satu pilihan Foto Meeting dan PDF menampilkan foto Meeting.
+- [ ] Filter Safety dan 5R, lalu buat Summary PDF; periksa foto evidence dan tanda tangan.
+- [ ] Pastikan data tanggal terbaru tampil di atas pada semua daftar dan Beranda.
+- [ ] Aktifkan mode gelap, tutup/buka aplikasi, pastikan pilihan tetap tersimpan.
+- [ ] Pastikan filter di Beranda/Henkaten/Safety/5R tersembunyi saat awal.
+- [ ] Buka halaman Grafik dari navigasi bawah.
