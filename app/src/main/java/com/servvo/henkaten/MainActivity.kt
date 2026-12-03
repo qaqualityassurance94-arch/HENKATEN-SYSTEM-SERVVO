@@ -249,7 +249,7 @@ private fun HenkatenNativeApp() {
     Scaffold(
         containerColor = Page,
         topBar = {
-            TopAppBar(
+            if (pdfPreviewPages.isEmpty()) TopAppBar(
                 title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) { Image(painterResource(R.drawable.app_logo), null, Modifier.size(38.dp)); Column { Text("HENKATEN SERVVO", fontWeight = FontWeight.Black, fontSize = 17.sp, color = ServvoRed); Text("Quality Assurance Dept.", fontSize = 10.sp, color = Muted) } } },
                 actions = {
                     IconButton(onClick = { scope.launch { refreshAll(activeSession) } }) { Icon(Icons.Default.Refresh, "Refresh") }
@@ -269,7 +269,7 @@ private fun HenkatenNativeApp() {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            if (pdfPreviewPages.isEmpty()) NavigationBar(containerColor = Color.White) {
                 val nav = listOf("Beranda" to Icons.Default.Dashboard, "Henkaten" to Icons.Default.ChangeCircle, "MoM" to Icons.Default.Groups, "Safety" to Icons.Default.HealthAndSafety, "5R" to Icons.Default.CleaningServices)
                 nav.forEach { (name, icon) ->
                     NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icon, null) }, label = { Text(name, fontSize = 10.sp) })
@@ -277,13 +277,18 @@ private fun HenkatenNativeApp() {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        if (pdfPreviewPages.isNotEmpty() && exportBytes != null) {
+            PdfPreviewScreen(pdfPreviewPages, pdfPreviewPage, pdfPreviewName, Modifier.padding(padding),
+                onPageChange = { pdfPreviewPage = it },
+                onSave = { createPdf.launch(pdfPreviewName); pdfPreviewPages = emptyList() },
+                onClose = { pdfPreviewPages = emptyList(); exportBytes = null })
+        } else Column(Modifier.fillMaxSize().padding(padding)) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = ServvoRed)
             if (error.isNotBlank()) MessageStrip(error, true) { error = "" }
             if (info.isNotBlank()) MessageStrip(info, false) { info = "" }
             when (page) {
                 "Beranda" -> DashboardScreen(henkaten, mom, safety, fiveR, activeSession)
-                "Henkaten" -> HenkatenScreen(henkaten, activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Henkaten 4M", row) }; exportBytes=bytes; pdfPreviewName="Henkaten_${row.cell(3).ifBlank { row.cell(0) }}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
+                "Henkaten" -> HenkatenScreen(henkaten, activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Henkaten 4M", row) }; exportBytes=bytes; pdfPreviewName="Henkaten_${row.cell(3).ifBlank { row.cell(0) }}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } }, onBulkPdf = { filtered, monthValue, yearValue, locationValue, statusValue -> scope.launch { try { if (filtered.isEmpty()) error = "Tidak ada data Henkaten sesuai filter." else { val bytes = withContext(Dispatchers.IO) { makeBulkHenkatenPdf(context, filtered, monthValue, yearValue, locationValue, statusValue) }; exportBytes = bytes; pdfPreviewName = "Laporan_Henkaten_Filter.pdf"; pdfPreviewPages = withContext(Dispatchers.IO) { renderPdfPages(context, bytes) }; pdfPreviewPage = 0 } } catch (e: Exception) { error = e.message ?: "Gagal membuat PDF laporan." } } })
                 "MoM" -> GenericModuleScreen("MoM Weekly Review", "MOM", mom, listOf("ID", "Tanggal", "Ruangan", "Peserta"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("MoM", mom, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "MoM Weekly Review", row) }; exportBytes=bytes; pdfPreviewName="MoM_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
                 "Safety" -> GenericModuleScreen("Safety Factory", "SAFETY", safety, listOf("ID", "Tanggal Open", "Tanggal Close", "Lokasi", "Area", "Temuan Bahaya", "Saran / Rekomendasi", "Foto Sebelum (Evidence)", "Status", "Peraturan Perundangan", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("Safety", safety, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Safety Factory", row) }; exportBytes=bytes; pdfPreviewName="Safety_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
                 "5R" -> GenericModuleScreen("Temuan 5S / 5R Factory", "5R", fiveR, listOf("ID", "Tanggal Open", "Tanggal Close", "Area", "Temuan Negatif", "Rekomendasi / Standard", "Foto Sebelum (Evidence)", "Status", "Peraturan / Standard", "Kategori 5R", "Foto Sesudah (Henkaten)", "Improvement Activity"), activeSession, onRefresh = { scope.launch { refreshAll(activeSession) } }, onExport = { exportRows("5R", fiveR, createCsv, { exportBytes = it }, { exportName = it }) }, onInfo = { info = it }, onError = { error = it }, onPdf = { row -> scope.launch { val bytes=withContext(Dispatchers.IO) { makeRecordPdf(context, "Temuan 5R", row) }; exportBytes=bytes; pdfPreviewName="5R_${row.cell(0)}.pdf"; pdfPreviewPages=withContext(Dispatchers.IO) { renderPdfPages(context,bytes) }; pdfPreviewPage=0 } })
@@ -307,19 +312,120 @@ private fun HenkatenNativeApp() {
             }
         }
     }
-    if (pdfPreviewPages.isNotEmpty() && exportBytes != null) {
-        AlertDialog(onDismissRequest = { pdfPreviewPages = emptyList(); exportBytes = null }, title = { Text("Pratinjau PDF") },
-            text = { Column(Modifier.fillMaxWidth().heightIn(max=560.dp), horizontalAlignment=Alignment.CenterHorizontally) {
-                Text("Periksa dokumen sebelum menyimpan", color=Muted, fontSize=12.sp)
-                Image(pdfPreviewPages[pdfPreviewPage].asImageBitmap(), contentDescription="Pratinjau PDF halaman ${pdfPreviewPage+1}", modifier=Modifier.fillMaxWidth().heightIn(max=420.dp), contentScale=ContentScale.Fit)
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                    TextButton(enabled=pdfPreviewPage>0,onClick={pdfPreviewPage--}) { Text("Sebelumnya") }
-                    Text("Halaman ${pdfPreviewPage+1} / ${pdfPreviewPages.size}",color=Muted,fontSize=11.sp)
-                    TextButton(enabled=pdfPreviewPage<pdfPreviewPages.lastIndex,onClick={pdfPreviewPage++}) { Text("Berikutnya") }
-                }
-            } }, confirmButton={ Button(onClick={ createPdf.launch(pdfPreviewName); pdfPreviewPages=emptyList() },colors=ButtonDefaults.buttonColors(containerColor=ServvoRed)) { Text("Simpan PDF") } }, dismissButton={ TextButton(onClick={pdfPreviewPages=emptyList();exportBytes=null}) { Text("Tutup") } })
-    }
+}
 
+@Composable
+private fun PdfPreviewScreen(pages: List<Bitmap>, page: Int, name: String, modifier: Modifier = Modifier, onPageChange: (Int) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
+    Column(modifier.fillMaxSize().background(Page).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, "Kembali") }
+            Column(Modifier.weight(1f)) { Text("Pratinjau PDF", fontWeight = FontWeight.Bold, color = Ink); Text(name, color = Muted, fontSize = 11.sp) }
+            Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = ServvoRed)) { Icon(Icons.Default.Download, null); Text("Simpan") }
+        }
+        Text("Periksa seluruh halaman sebelum menyimpan", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
+        if (pages.isNotEmpty()) Image(pages[page.coerceIn(pages.indices)].asImageBitmap(), contentDescription = "Pratinjau PDF halaman ${page+1}", modifier = Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(enabled = page > 0, onClick = { onPageChange(page - 1) }) { Text("Sebelumnya") }
+            Text("Halaman ${page + 1} / ${pages.size}", color = Muted, fontSize = 12.sp)
+            TextButton(enabled = page < pages.lastIndex, onClick = { onPageChange(page + 1) }) { Text("Berikutnya") }
+        }
+        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Tutup Pratinjau") }
+    }
+}
+
+@Composable
+private fun DetailSection(title: String, value: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, color = Ink, fontSize = 13.sp)
+            Text(value.ifBlank { "-" }, color = Ink, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun RemotePhoto(url: String, modifier: Modifier = Modifier) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var loading by remember(url) { mutableStateOf(true) }
+    LaunchedEffect(url) {
+        loading = true
+        bitmap = withContext(Dispatchers.IO) { fetchReportBitmap(url) }
+        loading = false
+    }
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 110.dp), contentAlignment = Alignment.Center) {
+            when { bitmap != null -> Image(bitmap!!.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 230.dp), contentScale = ContentScale.Fit)
+                loading -> CircularProgressIndicator(color = ServvoRed, modifier = Modifier.padding(24.dp))
+                else -> Text("Foto tidak tersedia", color = Muted, modifier = Modifier.padding(24.dp)) }
+        }
+    }
+}
+
+private fun makeBulkHenkatenPdf(context: Context, rows: List<JsonArray>, month: String, year: String, location: String, status: String): ByteArray {
+    require(rows.isNotEmpty()) { "Tidak ada data sesuai filter." }
+    val pageW = 842; val pageH = 595; val doc = PdfDocument()
+    val black = android.graphics.Color.BLACK; val gray = android.graphics.Color.rgb(225, 225, 225)
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; style = Paint.Style.STROKE; strokeWidth = 0.65f }
+    val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = black; textSize = 7.3f }
+    val bold = Paint(body).apply { typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) }
+    val logo = BitmapFactory.decodeResource(context.resources, R.drawable.pdf_servvo_logo)
+    val widths = floatArrayOf(25f, 76f, 48f, 55f, 60f, 48f, 116f, 58f, 100f, 72f, 48f)
+    val heads = listOf("No", "ID", "Tanggal", "Kategori", "No Dokumen", "Lokasi", "Deskripsi Perubahan", "Tgl Implementasi", "Reason & Target", "Foto Lampiran", "Status")
+    val margin = 22f; val totalWidth = widths.sum(); val startX = (pageW - totalWidth) / 2f
+    var page: PdfDocument.Page? = null; var pageNo = 0; var y = 0f
+    fun wrap(text: String, paint: Paint, max: Float): List<String> {
+        val words = text.ifBlank { "-" }.replace("\n", " ").split(Regex("\\s+")); val out = mutableListOf<String>(); var lineText = ""
+        words.forEach { word -> val candidate = if (lineText.isBlank()) word else "$lineText $word"; if (paint.measureText(candidate) > max && lineText.isNotBlank()) { out.add(lineText); lineText = word } else lineText = candidate }
+        if (lineText.isNotBlank()) out.add(lineText); return out.ifEmpty { listOf("-") }
+    }
+    fun cell(c: android.graphics.Canvas, text: String, rect: android.graphics.RectF, paint: Paint, pad: Float = 3f, lh: Float = 9f) {
+        c.drawRect(rect, line); var yy = rect.top + pad + paint.textSize
+        wrap(text, paint, rect.width() - pad * 2).forEach { t -> if (yy < rect.bottom - 1f) c.drawText(t, rect.left + pad, yy, paint); yy += lh }
+    }
+    fun startPage() {
+        pageNo++; page = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, pageNo).create()); y = 18f
+        val c = page!!.canvas
+        val scale = minOf(116f / logo.width, 38f / logo.height); val w = logo.width * scale; val h = logo.height * scale
+        c.drawBitmap(logo, null, android.graphics.RectF(24f, y, 24f + w, y + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        val center = pageW / 2f
+        val t = Paint(bold).apply { textSize = 13f; textAlign = Paint.Align.CENTER }
+        val st = Paint(bold).apply { textSize = 9f; textAlign = Paint.Align.CENTER; color = android.graphics.Color.rgb(227,30,36) }
+        c.drawText("PT SERVVO FIRE INDONESIA", center, y + 16f, t)
+        c.drawText("LAPORAN HENKATEN (4M)", center, y + 31f, st)
+        c.drawText("Periode: ${listOf(month.takeIf { it != "Semua" }, year.takeIf { it.isNotBlank() }).filterNotNull().joinToString("/").ifBlank { "Semua" }}     Lokasi: ${location.ifBlank { "Semua Lokasi" }}     Status: $status", center, y + 47f, body)
+        y += 57f
+        var x = startX
+        heads.forEachIndexed { i, htxt -> val r = android.graphics.RectF(x, y, x + widths[i], y + 28f); c.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gray; style = Paint.Style.FILL }); c.drawRect(r, line); cell(c, htxt, r, bold, 2f, 8f); x += widths[i] }
+        y += 28f
+    }
+    fun finishPage() { page?.let { doc.finishPage(it) }; page = null }
+    startPage()
+    rows.forEachIndexed { idx, row ->
+        val values = listOf((idx+1).toString(), row.cell(0), row.cell(1), row.cell(2), row.cell(3), row.cell(4), row.cell(5), row.cell(6), row.cell(7), "", row.cell(10))
+        val wrapped = values.mapIndexed { i, v -> if (i == 9) emptyList() else wrap(v, body, widths[i] - 6f) }
+        val h = maxOf(46f, (wrapped.maxOfOrNull { it.size } ?: 1) * 8.5f + 8f)
+        if (y + h > pageH - 92f) { finishPage(); startPage() }
+        var x = startX
+        values.forEachIndexed { i, v ->
+            val r = android.graphics.RectF(x, y, x + widths[i], y + h)
+            if (i == 9) {
+                page!!.canvas.drawRect(r, line)
+                val photo = fetchReportBitmap(row.cell(8))
+                if (photo != null) { val scale = minOf((r.width()-6f)/photo.width, (r.height()-6f)/photo.height); val w=photo.width*scale; val hh=photo.height*scale; page!!.canvas.drawBitmap(photo,null,android.graphics.RectF(r.centerX()-w/2,r.centerY()-hh/2,r.centerX()+w/2,r.centerY()+hh/2),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)); photo.recycle() }
+                else cell(page!!.canvas, "-", r, body)
+            } else cell(page!!.canvas, v, r, body)
+            x += widths[i]
+        }
+        y += h
+    }
+    // Tanda tangan mengikuti blok tanda tangan di bagian akhir laporan web.
+    val sign = Paint(bold).apply { textSize = 9f; textAlign = Paint.Align.CENTER }
+    val sx = pageW - 115f
+    page!!.canvas.drawText("Dilaporkan Oleh,", sx, pageH - 58f, body)
+    page!!.canvas.drawText("Hermawan .s", sx, pageH - 25f, sign)
+    page!!.canvas.drawText("QA Supervisor", sx, pageH - 13f, body)
+    finishPage(); logo.recycle()
+    val out = ByteArrayOutputStream(); doc.writeTo(out); doc.close(); return out.toByteArray()
 }
 
 @Composable
@@ -389,7 +495,12 @@ private fun MetricCard(title: String, value: Int, icon: androidx.compose.ui.grap
 }
 
 @Composable
-private fun HenkatenScreen(rows: List<JsonArray>, user: UserSession, onRefresh: () -> Unit, onInfo: (String) -> Unit, onError: (String) -> Unit, onPdf: (JsonArray) -> Unit) {
+private fun HenkatenScreen(
+    rows: List<JsonArray>, user: UserSession,
+    onRefresh: () -> Unit, onInfo: (String) -> Unit, onError: (String) -> Unit,
+    onPdf: (JsonArray) -> Unit,
+    onBulkPdf: (List<JsonArray>, String, String, String, String) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Semua") }
     var formOpen by remember { mutableStateOf(false) }
@@ -398,14 +509,76 @@ private fun HenkatenScreen(rows: List<JsonArray>, user: UserSession, onRefresh: 
     var editMode by remember { mutableStateOf(false) }
     var month by remember { mutableStateOf("Semua") }; var year by remember { mutableStateOf("") }; var location by remember { mutableStateOf("") }; var status by remember { mutableStateOf("Semua") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var photoToUpload by remember { mutableStateOf<Map<String, String>?>(null) }
+    var uploadTarget by remember { mutableStateOf<JsonArray?>(null) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            photoToUpload = mapOf("name" to "henkaten_guest_${System.currentTimeMillis()}.jpg", "mimeType" to (context.contentResolver.getType(uri) ?: "image/jpeg"), "data" to Base64.getEncoder().encodeToString(bytes))
+        }.onFailure { onError("Gagal membaca foto: ${it.message}") }
+    }
     val filtered = rows.filter { row -> val cats=row.cell(2).split(Regex("[,;/|]")).map { it.trim() }; val date=row.cell(1)
         (category == "Semua" || cats.any { it.equals(category,true) }) && (month == "Semua" || date.drop(5).take(2)==month) && (year.isBlank() || date.startsWith(year)) &&
         (location.isBlank() || row.cell(4).contains(location,true)) && (status=="Semua" || row.cell(10).equals(status,true)) && (query.isBlank() || row.toString().contains(query,true)) }
+
+    if (selected != null) {
+        val row = selected!!
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selected = null; editMode = false }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                Column(Modifier.weight(1f)) { Text("Detail Henkaten", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink); Text(row.cell(3).ifBlank { row.cell(0) }, color = Muted, fontSize = 11.sp) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        listOf(
+                            listOf("ID Henkaten" to row.cell(0), "Tanggal" to row.cell(1)),
+                            listOf("Kategori" to row.cell(2), "No. Dokumen" to row.cell(3)),
+                            listOf("Lokasi" to row.cell(4), "Tgl Implementasi" to row.cell(6)),
+                            listOf("Status" to row.cell(10), "Verifikasi" to row.cell(9))
+                        ).forEach { pair -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { (label, value) -> Column(Modifier.weight(1f).padding(vertical = 7.dp)) { Text(label, color = Muted, fontSize = 10.sp); Text(value.ifBlank { "-" }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) } }
+                        }; Divider(color = Color(0xFFE8EBF0)) }
+                    }
+                }
+                DetailSection("Deskripsi Perubahan", row.cell(5))
+                DetailSection("Reason & Target", row.cell(7))
+                DetailSection("Monitoring 3 Bln Stlh Implementasi", row.cell(11))
+                Text("Foto Lampiran Dokumentasi:", fontWeight = FontWeight.Bold, color = Ink)
+                RemotePhoto(row.cell(8), Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 260.dp))
+                if (photoToUpload != null) Text("Foto baru siap diunggah. Tekan Upload Foto untuk menyimpan ke Google Drive.", color = Color(0xFF16803C), fontSize = 12.sp)
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { onPdf(row) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.PictureAsPdf, null); Text("View PDF") }
+                if (user.role.equals("Admin", true)) OutlinedButton(onClick = { editMode = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Edit, null); Text("Edit") }
+                if (user.role.equals("Guest", true) || user.role.equals("Admin", true)) {
+                    OutlinedButton(onClick = { uploadTarget = row; photoPicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.AddPhotoAlternate, null); Text("Pilih Foto") }
+                }
+            }
+            if (photoToUpload != null && uploadTarget != null) {
+                Button(onClick = {
+                    val target = uploadTarget!!; val file = photoToUpload!!
+                    scope.launch { try {
+                        val result = HenkatenApi.call("nativeUpdateHenkatenPhoto", listOf(target.cell(0), file), user.token).asJsonObject
+                        onInfo(result.get("message").str("Foto Henkaten berhasil diperbarui.")); photoToUpload = null; uploadTarget = null; onRefresh(); selected = null
+                    } catch (e: Exception) { onError(e.message ?: "Gagal memperbarui foto") } }
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ServvoRed)) { Text("Upload / Update Foto") }
+            }
+            if (editMode) HenkatenFormDialog(row, onDismiss = { editMode = false }, onSave = { form -> scope.launch {
+                try { val result = HenkatenApi.call("updateHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editMode = false; selected = null; onRefresh() }
+                catch (e: Exception) { onError(e.message ?: "Gagal memperbarui Henkaten") }
+            } })
+        }
+        return
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column { Text("Henkaten 4M", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Ink); Text("${filtered.size} data ditemukan", color = Muted, fontSize = 11.sp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Refresh") }
+                IconButton(onClick = { onBulkPdf(filtered, month, year, location, status) }) { Icon(Icons.Default.PictureAsPdf, "PDF data sesuai filter", tint = ServvoRed) }
                 if (user.role.equals("Admin", true)) FilledTonalButton(onClick = { formOpen = true }) { Icon(Icons.Default.Add, null); Text("Input") }
             }
         }
@@ -418,31 +591,14 @@ private fun HenkatenScreen(rows: List<JsonArray>, user: UserSession, onRefresh: 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Semua", "Man", "Method", "Machine", "Material").forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) } }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            items(filtered) { row ->
-                RecordCard(row.cell(3).ifBlank { row.cell(0) }, row.cell(2), row.cell(5), row.cell(4), row.cell(1), row.cell(10), onClick = { selected = row; editMode = false })
-            }
+            items(filtered) { row -> RecordCard(row.cell(3).ifBlank { row.cell(0) }, row.cell(2), row.cell(5), row.cell(4), row.cell(1), row.cell(10), onClick = { selected = row; editMode = false }) }
             if (filtered.isEmpty()) item { EmptyState("Data Henkaten tidak ditemukan") }
         }
     }
-    if (formOpen) HenkatenFormDialog(null, onDismiss = { formOpen = false }, onSave = { form ->
-        scope.launch {
-            try { val res = HenkatenApi.call("tambahHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(res, form, "Selesai")); formOpen = false; onRefresh() }
-            catch (e: Exception) { onError(e.message ?: "Gagal menyimpan") }
-        }
-    })
-    selected?.let { row ->
-        AlertDialog(onDismissRequest = { selected = null }, title = { Text(row.cell(3).ifBlank { row.cell(0) }, fontWeight = FontWeight.Bold) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                DetailLine("Tanggal", row.cell(1)); DetailLine("Kategori", row.cell(2)); DetailLine("No Dokumen", row.cell(3)); DetailLine("Lokasi", row.cell(4)); DetailLine("Deskripsi", row.cell(5)); DetailLine("Lot Tanggal", row.cell(6)); DetailLine("Alasan", row.cell(7)); DetailLine("Verifikasi", row.cell(9)); DetailLine("Status", row.cell(10)); DetailLine("Keterangan", row.cell(11))
-            }
-        }, confirmButton = {
-            Row { TextButton(onClick = { onPdf(row) }) { Text("View PDF") }; if (user.role.equals("Admin", true)) TextButton(onClick = { editMode = true }) { Text("Edit") }; TextButton(onClick = { selected = null }) { Text("Tutup") } }
-        })
-        if (editMode) HenkatenFormDialog(row, onDismiss = { editMode = false }, onSave = { form -> scope.launch {
-            try { val result = HenkatenApi.call("updateHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editMode = false; selected = null; onRefresh() }
-            catch (e: Exception) { onError(e.message ?: "Gagal memperbarui Henkaten") }
-        } })
-    }
+    if (formOpen) HenkatenFormDialog(null, onDismiss = { formOpen = false }, onSave = { form -> scope.launch {
+        try { val res = HenkatenApi.call("tambahHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(res, form, "Selesai")); formOpen = false; onRefresh() }
+        catch (e: Exception) { onError(e.message ?: "Gagal menyimpan") }
+    } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -497,6 +653,50 @@ private fun GenericModuleScreen(title: String, module: String, rows: List<JsonAr
     val locationIndex = if (module == "SAFETY") 3 else if (module == "5R") 3 else 2
     val filtered = rows.filter { row -> val date=row.cell(1); (filterStatus == "Semua" || statusIndex < 0 || row.cell(statusIndex).equals(filterStatus,true)) &&
         (month == "Semua" || date.drop(5).take(2)==month) && (year.isBlank() || date.startsWith(year)) && (location.isBlank() || row.cell(locationIndex).contains(location,true)) && (query.isBlank() || row.toString().contains(query,true)) }
+
+    if (selected != null) {
+        val row = selected!!
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selected = null }) { Icon(Icons.Default.ArrowBack, "Kembali") }
+                Column(Modifier.weight(1f)) { Text("Detail $title", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink); Text(row.cell(0), color = Muted, fontSize = 11.sp) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (module == "MOM") {
+                    DetailSection("Tanggal :", row.cell(1)); DetailSection("Ruangan :", row.cell(2)); DetailSection("Peserta :", row.cell(3))
+                    Text("Foto Board", fontWeight = FontWeight.Bold, color = Ink); RemotePhoto(row.cell(4), Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 230.dp))
+                    Text("Foto Meeting", fontWeight = FontWeight.Bold, color = Ink); RemotePhoto(row.cell(5), Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 230.dp))
+                    Text("Item Review", fontWeight = FontWeight.Bold, color = Ink, fontSize = 16.sp)
+                    val parsed = remember(row) { runCatching { JsonParser.parseString(row.cell(6)).asJsonArray.toList() }.getOrDefault(emptyList()) }
+                    parsed.forEachIndexed { idx, el ->
+                        if (el.isJsonObject) {
+                            val o = el.asJsonObject
+                            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("Item ${idx + 1}: ${o.get("item").str("-")}", fontWeight = FontWeight.Bold, color = Ink)
+                                DetailLine("Keterangan", o.get("keterangan").str("-")); DetailLine("Action Plan", o.get("action").str("-")); DetailLine("PIC", o.get("pic").str("-")); DetailLine("Due Date", o.get("dueDate").str("-")); DetailLine("Status", o.get("status").str("-"))
+                            } }
+                        }
+                    }
+                } else {
+                    labels.forEachIndexed { i, label -> if (i !in listOf(if (module == "SAFETY") 7 else 6, if (module == "SAFETY") 10 else 10)) DetailLine(label, row.cell(i)) }
+                    Text("Foto Sebelum / Evidence", fontWeight = FontWeight.Bold, color = Ink); RemotePhoto(row.cell(if (module == "SAFETY") 7 else 6), Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 230.dp))
+                    Text("Foto Sesudah / Henkaten", fontWeight = FontWeight.Bold, color = Ink); RemotePhoto(row.cell(10), Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 230.dp))
+                    if (module == "SAFETY") DetailLine("Improvement Activity", row.cell(11)) else DetailLine("Improvement Activity", row.cell(11))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onPdf(row) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.PictureAsPdf, null); Text("View PDF") }
+                OutlinedButton(onClick = { editRow = row }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Edit, null); Text("Edit") }
+                OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) { Text("Tutup") }
+            }
+        }
+        if (editRow != null) ModuleEditDialog(module, editRow!!, onDismiss = { editRow = null }, onSave = { form -> scope.launch {
+            try { val action = when (module) { "MOM" -> "updateMomWeekly"; "SAFETY" -> "updateSafety"; else -> "update5R" }; val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editRow = null; selected = null; onRefresh() }
+            catch (e: Exception) { onError(e.message ?: "Gagal memperbarui data") }
+        } })
+        return
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) { Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink); Text("${filtered.size} data", color = Muted, fontSize = 11.sp) }
@@ -511,35 +711,17 @@ private fun GenericModuleScreen(title: String, module: String, rows: List<JsonAr
         if (showFilters) NativeFilters(month,{month=it},year,{year=it},location,{location=it},filterStatus,{filterStatus=it},if(module=="MOM") listOf("Semua","Open","Close") else listOf("Semua","OPEN","CLOSE"))
         LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp), contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(filtered) { row ->
-                val id = row.cell(0)
-                val main = when (module) { "MOM" -> row.cell(2); "SAFETY" -> row.cell(5); else -> row.cell(4) }
-                val subtitle = when (module) { "MOM" -> row.cell(3); "SAFETY" -> row.cell(4); else -> row.cell(3) }
-                val status = when (module) { "SAFETY" -> row.cell(8); "5R" -> row.cell(7); else -> "SESI" }
+                val id = row.cell(0); val main = when (module) { "MOM" -> row.cell(2); "SAFETY" -> row.cell(5); else -> row.cell(4) }; val subtitle = when (module) { "MOM" -> row.cell(3); "SAFETY" -> row.cell(4); else -> row.cell(3) }; val status = when (module) { "SAFETY" -> row.cell(8); "5R" -> row.cell(7); else -> "SESI" }
                 RecordCard(id, title, main, subtitle, row.cell(1), status, onClick = { selected = row })
             }
             if (filtered.isEmpty()) item { EmptyState("Belum ada data") }
         }
     }
-    if (formOpen) ModuleFormDialog(module, rows, onDismiss = { formOpen = false }, onSave = { form ->
-        scope.launch {
-            try {
-                val action = when (module) { "MOM" -> "tambahMomWeekly"; "SAFETY" -> "simpanDataSafety"; else -> "simpanData5R" }
-                val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject
-                onInfo(saveResultMessage(result, form, "Data berhasil disimpan.")); formOpen = false; onRefresh()
-            } catch (e: Exception) { onError(e.message ?: "Gagal menyimpan data.") }
-        }
-    })
-    selected?.let { row -> AlertDialog(onDismissRequest = { selected = null }, title = { Text(row.cell(0), fontWeight = FontWeight.Bold) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) { labels.forEachIndexed { i, label -> DetailLine(label, row.cell(i)) } }
-    }, confirmButton = { Row {
-        TextButton(onClick = { onPdf(row) }) { Text("View PDF") }
-        if (module == "SAFETY" || module == "5R" || module == "MOM") TextButton(onClick = { editRow = row; selected = null }) { Text("Edit") }
-        TextButton(onClick = { selected = null }) { Text("Tutup") }
-    } }) }
-    editRow?.let { row -> ModuleEditDialog(module, row, onDismiss = { editRow = null }, onSave = { form -> scope.launch {
-        try { val action = when (module) { "MOM" -> "updateMomWeekly"; "SAFETY" -> "updateSafety"; else -> "update5R" }; val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editRow = null; onRefresh() }
-        catch (e: Exception) { onError(e.message ?: "Gagal memperbarui data") }
-    } }) }
+    if (formOpen) ModuleFormDialog(module, rows, onDismiss = { formOpen = false }, onSave = { form -> scope.launch {
+        try { val action = when (module) { "MOM" -> "tambahMomWeekly"; "SAFETY" -> "simpanDataSafety"; else -> "simpanData5R" }; val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject
+            onInfo(saveResultMessage(result, form, "Data berhasil disimpan.")); formOpen = false; onRefresh()
+        } catch (e: Exception) { onError(e.message ?: "Gagal menyimpan data.") }
+    } })
 }
 
 private fun momItemState(item: JsonObject? = null) = androidx.compose.runtime.mutableStateListOf(
@@ -743,8 +925,11 @@ private fun makeRecordPdf(context: Context, title: String, row: JsonArray): Byte
     }
     fun headerMom() {
         val c = page!!.canvas
+        drawLogo(c, servvoLogo, 24f, y, 120f, 38f)
         c.drawText("MOM WEEKLY REVIEW HENKATEN", pageW / 2f, y + 16f, Paint(titlePaint).apply { textSize = 16f })
-        y += 34f
+        c.drawText("PT SERVVO FIRE INDONESIA", pageW / 2f, y + 31f, Paint(boldPaint).apply { textSize = 9f; textAlign = Paint.Align.CENTER })
+        c.drawText("FOSMT.MOM.01", pageW - 28f, y + 18f, smallPaint.apply { textAlign = Paint.Align.RIGHT })
+        y += 48f
         c.drawLine(24f, y, pageW - 24f, y, borderPaint); y += 10f
     }
     fun drawCellText(canvas: android.graphics.Canvas, text: String, rect: android.graphics.RectF, paint: Paint, padding: Float = 5f, lineHeight: Float = 12f) {
@@ -812,14 +997,17 @@ private fun makeRecordPdf(context: Context, title: String, row: JsonArray): Byte
         }
         isMom -> {
             headerMom()
+            val board = fetchReportBitmap(row.cell(4))
             val meeting = fetchReportBitmap(row.cell(5))
             val left = 28f; val top = y; val right = pageW - 28f
-            val imageRect = android.graphics.RectF(right - 170f, top, right, top + 105f)
-            val metaRect = android.graphics.RectF(left, top, right - 185f, top + 105f)
+            val boardRect = android.graphics.RectF(right - 350f, top, right - 180f, top + 105f)
+            val meetingRect = android.graphics.RectF(right - 170f, top, right, top + 105f)
+            val metaRect = android.graphics.RectF(left, top, right - 365f, top + 105f)
             page!!.canvas.drawRect(metaRect, borderPaint)
             drawCellText(page!!.canvas, "Tanggal : ${row.cell(1)}\nRuangan : ${row.cell(2)}\nPeserta : ${row.cell(3)}", metaRect, bodyPaint, 8f, 18f)
-            drawImageCell(page!!.canvas, meeting, imageRect, "Foto Meeting")
-            meeting?.recycle()
+            drawImageCell(page!!.canvas, board, boardRect, "Foto Board")
+            drawImageCell(page!!.canvas, meeting, meetingRect, "Foto Meeting")
+            board?.recycle(); meeting?.recycle()
             y = top + 118f
             val tableX = 24f
             val widths = floatArrayOf(34f, 120f, 190f, 190f, 75f, 95f, 80f)
