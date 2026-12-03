@@ -126,6 +126,19 @@ private fun JsonElement?.rows(): List<JsonArray> = try {
 } catch (_: Exception) { emptyList() }
 private fun JsonArray.cell(i: Int): String = try { get(i).str("") } catch (_: Exception) { "" }
 private fun csvEscape(v: String) = "\"${v.replace("\"", "\"\"")}\""
+private fun saveResultMessage(result: JsonObject, form: Map<String, Any?>, fallback: String): String {
+    val status = result.get("status").str("").trim()
+    val message = result.get("message").str(fallback)
+    if (status.equals("error", true) || status.equals("failed", true)) throw IllegalStateException(message)
+    val photoKeys = listOf("fotoFile", "fotoHenkatenFile", "fotoBoard", "fotoMeeting")
+    val uploaded = photoKeys.count { key ->
+        val photo = form[key] as? Map<*, *>
+        val data = photo?.get("data")?.toString().orEmpty()
+        data.isNotBlank() && data != "null"
+    }
+    return if (uploaded > 0) "$message $uploaded foto berhasil diunggah ke Google Drive." else message
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -413,7 +426,7 @@ private fun HenkatenScreen(rows: List<JsonArray>, user: UserSession, onRefresh: 
     }
     if (formOpen) HenkatenFormDialog(null, onDismiss = { formOpen = false }, onSave = { form ->
         scope.launch {
-            try { val res = HenkatenApi.call("tambahHenkaten", listOf(form), user.token).asJsonObject; onInfo(res.get("message").str("Selesai")); formOpen = false; onRefresh() }
+            try { val res = HenkatenApi.call("tambahHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(res, form, "Selesai")); formOpen = false; onRefresh() }
             catch (e: Exception) { onError(e.message ?: "Gagal menyimpan") }
         }
     })
@@ -426,7 +439,7 @@ private fun HenkatenScreen(rows: List<JsonArray>, user: UserSession, onRefresh: 
             Row { TextButton(onClick = { onPdf(row) }) { Text("View PDF") }; if (user.role.equals("Admin", true)) TextButton(onClick = { editMode = true }) { Text("Edit") }; TextButton(onClick = { selected = null }) { Text("Tutup") } }
         })
         if (editMode) HenkatenFormDialog(row, onDismiss = { editMode = false }, onSave = { form -> scope.launch {
-            try { val result = HenkatenApi.call("updateHenkaten", listOf(form), user.token).asJsonObject; onInfo(result.get("message").str("Data diperbarui")); editMode = false; selected = null; onRefresh() }
+            try { val result = HenkatenApi.call("updateHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editMode = false; selected = null; onRefresh() }
             catch (e: Exception) { onError(e.message ?: "Gagal memperbarui Henkaten") }
         } })
     }
@@ -459,7 +472,8 @@ private fun HenkatenFormDialog(existing: JsonArray?, onDismiss: () -> Unit, onSa
                     ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(values[i],{},readOnly=true,label={Text(labels[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { options.forEach { v -> DropdownMenuItem(text={Text(v)},onClick={values[i]=v;expanded=false}) } } }
                 } else OutlinedTextField(values[i], { values[i] = it }, label = { Text(labels[i]) }, modifier = Modifier.fillMaxWidth(), minLines = if (fields[i] in listOf("deskripsi", "alasan", "keterangan")) 2 else 1)
             }
-            OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text(if (photoFile == null) "Pilih / Upload Foto" else "Foto dipilih") }
+            OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text(if (photoFile == null) "Pilih / Upload Foto" else "Foto siap diunggah") }
+            if (photoFile != null) Text("Foto berhasil dipilih. Foto akan diunggah saat Anda menekan Simpan.", color = Color(0xFF16803C), fontSize = 12.sp)
         }
     }, confirmButton = { Button(onClick = {
         val map = mutableMapOf<String, Any?>()
@@ -511,7 +525,7 @@ private fun GenericModuleScreen(title: String, module: String, rows: List<JsonAr
             try {
                 val action = when (module) { "MOM" -> "tambahMomWeekly"; "SAFETY" -> "simpanDataSafety"; else -> "simpanData5R" }
                 val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject
-                onInfo(result.get("message").str("Data berhasil disimpan.")); formOpen = false; onRefresh()
+                onInfo(saveResultMessage(result, form, "Data berhasil disimpan.")); formOpen = false; onRefresh()
             } catch (e: Exception) { onError(e.message ?: "Gagal menyimpan data.") }
         }
     })
@@ -523,7 +537,7 @@ private fun GenericModuleScreen(title: String, module: String, rows: List<JsonAr
         TextButton(onClick = { selected = null }) { Text("Tutup") }
     } }) }
     editRow?.let { row -> ModuleEditDialog(module, row, onDismiss = { editRow = null }, onSave = { form -> scope.launch {
-        try { val action = when (module) { "MOM" -> "updateMomWeekly"; "SAFETY" -> "updateSafety"; else -> "update5R" }; val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject; onInfo(result.get("message").str("Data diperbarui")); editRow = null; onRefresh() }
+        try { val action = when (module) { "MOM" -> "updateMomWeekly"; "SAFETY" -> "updateSafety"; else -> "update5R" }; val result = HenkatenApi.call(action, listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editRow = null; onRefresh() }
         catch (e: Exception) { onError(e.message ?: "Gagal memperbarui data") }
     } }) }
 }
@@ -571,8 +585,10 @@ private fun MomFormDialog(existing: JsonArray?, previousRows: List<JsonArray>, o
                     row.indices.forEach { i -> if(i==4) DateField(names[i],row[i],{row[i]=it},optional=true) else if(i==5) { var expanded by remember { mutableStateOf(false) }; ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(row[i],{},readOnly=true,label={Text(names[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("Open","Close").forEach { v -> DropdownMenuItem(text={Text(v)},onClick={row[i]=v;expanded=false}) } } } } else OutlinedTextField(row[i],{row[i]=it},label={Text(names[i])},modifier=Modifier.fillMaxWidth(),minLines=if(i<3) 2 else 1) }
                 } }
             }
-            OutlinedButton(onClick={boardPicker.launch("image/*")},modifier=Modifier.fillMaxWidth()) { Text(if(photoBoard==null) "Pilih Foto Board (opsional)" else "Foto Board dipilih") }
-            OutlinedButton(onClick={meetingPicker.launch("image/*")},modifier=Modifier.fillMaxWidth()) { Text(if(photoMeeting==null) "Pilih Foto Meeting" else "Foto Meeting dipilih") }
+            OutlinedButton(onClick={boardPicker.launch("image/*")},modifier=Modifier.fillMaxWidth()) { Text(if(photoBoard==null) "Pilih Foto Board (opsional)" else "Foto Board siap diunggah") }
+            if (photoBoard != null) Text("Foto Board berhasil dipilih dan akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
+            OutlinedButton(onClick={meetingPicker.launch("image/*")},modifier=Modifier.fillMaxWidth()) { Text(if(photoMeeting==null) "Pilih Foto Meeting" else "Foto Meeting siap diunggah") }
+            if (photoMeeting != null) Text("Foto Meeting berhasil dipilih dan akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
         }
     },confirmButton={ Button(onClick={
         val payload=mutableMapOf<String,Any?>("tanggal" to date.value,"ruangan" to room.value,"peserta" to people.value,
@@ -608,12 +624,15 @@ private fun ModuleFormDialog(module: String, rows: List<JsonArray>, onDismiss: (
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             fields.indices.forEach { i ->
                 if (fields[i] == "tanggal" || fields[i] == "tglClose" || fields[i] == "dueDate") DateField(labels[i], values[i], { values[i] = it }, optional = fields[i] != "tanggal")
+                else if (fields[i] == "kategori" && module == "5R") { var expanded by remember { mutableStateOf(false) }; ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(values[i],{},readOnly=true,label={Text(labels[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("Seiri (Ringkas)","Seiton (Rapi)","Seiso (Resik)","Seiketsu (Rawat)","Shitsuke (Rajin)").forEach { v -> DropdownMenuItem(text={Text(v)},onClick={values[i]=v;expanded=false}) } } } }
                 else if (fields[i] == "status" && module != "MOM") { var expanded by remember { mutableStateOf(false) }; ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(values[i],{},readOnly=true,label={Text(labels[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("Open","Close").forEach { v -> DropdownMenuItem(text={Text(v)},onClick={values[i]=v;expanded=false}) } } } }
                 else OutlinedTextField(values[i], { values[i] = it }, label = { Text(labels[i]) }, modifier = Modifier.fillMaxWidth(), minLines = if (fields[i] in listOf("peserta", "item", "keterangan", "action", "temuan", "saran", "standard", "improvement")) 2 else 1)
             }
             if (module != "MOM") {
-                OutlinedButton(onClick = { pickerEvidence.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (photoEvidence == null) "Pilih Foto Evidence" else "Foto Evidence dipilih") }
-                OutlinedButton(onClick = { pickerAfter.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (photoAfter == null) "Pilih Foto Sesudah / Henkaten" else "Foto Sesudah dipilih") }
+                OutlinedButton(onClick = { pickerEvidence.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (photoEvidence == null) "Pilih Foto Evidence" else "Foto Evidence siap diunggah") }
+                if (photoEvidence != null) Text("Foto Evidence berhasil dipilih. Akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
+                OutlinedButton(onClick = { pickerAfter.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (photoAfter == null) "Pilih Foto Sesudah / Henkaten" else "Foto Sesudah siap diunggah") }
+                if (photoAfter != null) Text("Foto Sesudah berhasil dipilih. Akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
             }
         }
     }, confirmButton = { Button(onClick = {
@@ -646,11 +665,14 @@ private fun ModuleEditDialog(module: String, row: JsonArray, onDismiss: () -> Un
         Column(Modifier.heightIn(max=520.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(8.dp)) {
             fields.indices.forEach { i ->
                 if (fields[i] == "tanggal" || fields[i] == "tglClose") DateField(labels[i], values[i], { values[i] = it }, optional = fields[i] == "tglClose")
+                else if (fields[i] == "kategori" && module == "5R") { var expanded by remember { mutableStateOf(false) }; ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(values[i],{},readOnly=true,label={Text(labels[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("Seiri (Ringkas)","Seiton (Rapi)","Seiso (Resik)","Seiketsu (Rawat)","Shitsuke (Rajin)").forEach { v -> DropdownMenuItem(text={Text(v)},onClick={values[i]=v;expanded=false}) } } } }
                 else if (fields[i] == "status") { var expanded by remember { mutableStateOf(false) }; ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) { OutlinedTextField(values[i],{},readOnly=true,label={Text(labels[i])},modifier=Modifier.menuAnchor().fillMaxWidth(),trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)}); ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) { listOf("Open","Close").forEach { v -> DropdownMenuItem(text={Text(v)},onClick={values[i]=v;expanded=false}) } } } }
                 else OutlinedTextField(values[i], { values[i] = it }, label={Text(labels[i])}, modifier=Modifier.fillMaxWidth(), minLines=if (i in listOf(4,5,7)) 2 else 1)
             }
-            OutlinedButton(onClick = { evidencePicker.launch("image/*") }, modifier=Modifier.fillMaxWidth()) { Text(if (photoEvidence == null) "Ganti Foto Evidence" else "Foto Evidence baru dipilih") }
-            OutlinedButton(onClick = { afterPicker.launch("image/*") }, modifier=Modifier.fillMaxWidth()) { Text(if (photoAfter == null) "Ganti Foto Sesudah / Henkaten" else "Foto Sesudah baru dipilih") }
+            OutlinedButton(onClick = { evidencePicker.launch("image/*") }, modifier=Modifier.fillMaxWidth()) { Text(if (photoEvidence == null) "Ganti Foto Evidence" else "Foto Evidence siap diunggah") }
+            if (photoEvidence != null) Text("Foto Evidence berhasil dipilih. Akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
+            OutlinedButton(onClick = { afterPicker.launch("image/*") }, modifier=Modifier.fillMaxWidth()) { Text(if (photoAfter == null) "Ganti Foto Sesudah / Henkaten" else "Foto Sesudah siap diunggah") }
+            if (photoAfter != null) Text("Foto Sesudah berhasil dipilih. Akan diunggah saat Simpan.", color=Color(0xFF16803C), fontSize=12.sp)
         }
     }, confirmButton = { Button(onClick = { val map = mutableMapOf<String,Any?>(); fields.indices.forEach { map[fields[it]]=values[it] }; map["id"]=row.cell(0); map["fotoFile"]=photoEvidence; map["fotoHenkatenFile"]=photoAfter; onSave(map) }, colors=ButtonDefaults.buttonColors(containerColor=ServvoRed)) { Text("Simpan") } }, dismissButton={TextButton(onClick=onDismiss){Text("Batal")}})
 }
