@@ -34,3 +34,9 @@ Project Android native (Kotlin + Jetpack Compose) yang memakai Google Apps Scrip
 - PDF MoM native menempatkan foto Meeting di kanan atas, informasi tanggal/ruangan/peserta di kiri, dan tabel item review di bawahnya.
 - PDF Safety/5R native memakai logo SERVVO di kiri atas dan logo Safety di kanan atas, serta tabel dengan tinggi baris dinamis mengikuti panjang deskripsi dan foto sebelum/sesudah.
 - Seluruh PDF tetap dibuat dan dipratinjau di Android; tidak membuka halaman web.
+
+
+## Update 3 — perbaikan input kategori dan notifikasi foto
+- Kategori 5R pada form tambah dan edit kini berupa pilihan tetap: Seiri (Ringkas), Seiton (Rapi), Seiso (Resik), Seiketsu (Rawat), dan Shitsuke (Rajin), sesuai pilihan pada web Henkaten.
+- Semua form input/edit yang mendukung foto menampilkan keterangan setelah foto dipilih bahwa foto akan diunggah saat tombol Simpan ditekan.
+- Setelah server mengembalikan status sukses, aplikasi menampilkan konfirmasi jumlah foto yang berhasil diunggah ke Google Drive. Jika backend mengembalikan status error, pesan error ditampilkan dan tidak dilaporkan sebagai berhasil.
