@@ -28,3 +28,9 @@ Project Android native (Kotlin + Jetpack Compose) yang memakai Google Apps Scrip
 - Form MoM masih berupa input dasar, belum menyamai semua editor dinamis pada web.
 - Hak edit Henkaten mengikuti backend yang mengizinkan Admin. Safety dan 5R mengikuti aturan backend yang tersedia.
 - Uji terlebih dahulu pada salinan spreadsheet sebelum menggunakan fitur restore/backup di lingkungan produksi.
+
+## Update PDF Native (3 Desember 2026)
+- PDF Henkaten native memakai logo SERVVO terlampir, judul PT SERVVO FIRE INDONESIA, dan LEMBAR RINGKASAN HENKATEN dengan tabel ringkasan dan foto lampiran.
+- PDF MoM native menempatkan foto Meeting di kanan atas, informasi tanggal/ruangan/peserta di kiri, dan tabel item review di bawahnya.
+- PDF Safety/5R native memakai logo SERVVO di kiri atas dan logo Safety di kanan atas, serta tabel dengan tinggi baris dinamis mengikuti panjang deskripsi dan foto sebelum/sesudah.
+- Seluruh PDF tetap dibuat dan dipratinjau di Android; tidak membuka halaman web.
