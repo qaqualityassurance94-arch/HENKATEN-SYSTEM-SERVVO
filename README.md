@@ -3,15 +3,17 @@
 Project Android native (Kotlin + Jetpack Compose) yang memakai Google Apps Script dan Google Sheets Henkaten yang sudah ada. Web App lama tetap dipertahankan.
 
 ## Perubahan pada paket ini
-- Logo aplikasi digunakan sebagai launcher icon dan logo header.
-- Background login dan logo login memakai gambar PNG/JPEG yang diberikan pengguna.
-- Teks placeholder mengenai penyimpanan Google Sheets di halaman login dihapus; aplikasi membaca data dari backend Henkaten yang terhubung.
-- Daftar Henkaten menampilkan No Dokumen, bukan ID internal. ID tetap dipakai di belakang untuk update record.
-- Form Henkaten memakai date picker; Lot Tanggal boleh dikosongkan.
-- Form Henkaten mendukung pilih foto dari galeri dan mengirim file ke Apps Script/Google Drive melalui `fotoFile`.
-- Henkaten menyediakan Edit (Admin) dan ekspor detail ke PDF.
-- Safety dan 5R menyediakan form edit, date picker, dua slot foto (evidence dan foto sesudah/henkaten), filter status yang dapat disembunyikan, serta ekspor detail ke PDF.
-- Pencarian/filter dapat ditampilkan dan disembunyikan.
+- Logo aplikasi digunakan sebagai launcher icon dan logo header; gambar background dan logo login memakai aset yang diberikan pengguna.
+- Teks dummy/placeholder penyimpanan pada login dihilangkan. Aplikasi memakai data backend Henkaten yang terhubung.
+- Daftar Henkaten menampilkan No Dokumen, sementara ID internal tetap digunakan untuk update data.
+- Beranda, Henkaten, Safety, dan 5R memiliki filter bulan, tahun, lokasi/area, dan status yang dapat ditampilkan/disembunyikan.
+- Kategori Henkaten dapat memilih Man, Method, Machine, dan Material secara multi-pilih. Perhitungan dashboard menghitung setiap kategori terpilih; satu record Machine + Material menambah hitungan keduanya.
+- Verifikasi Henkaten memakai Verified/Unverified; status Henkaten memakai Open/Close/Hold; Safety dan 5R memakai Open/Close.
+- Tanggal menggunakan pemilih tanggal native Android; Lot Tanggal dan Tanggal Close boleh dikosongkan.
+- Upload foto memakai pemilih galeri native Android dan mengirim file ke helper Google Drive Apps Script.
+- Henkaten memiliki Edit (Admin) dan View PDF. Safety dan 5R memiliki Edit serta laporan PDF yang memuat semua field dan foto sebelum/sesudah jika file Drive dapat diakses.
+- MoM memiliki edit, item review dinamis, impor item dari sesi sebelumnya, foto Board/Meeting, dan PDF landscape.
+- Laporan PDF ditampilkan lebih dulu dalam pratinjau native Android yang mendukung perpindahan halaman sebelum pengguna menyimpan file.
 
 ## Build APK
 1. Upload seluruh isi folder proyek ini ke repository GitHub.

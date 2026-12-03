@@ -1,27 +1,38 @@
-# Checklist uji awal native
+# Checklist Pengujian Android Native Henkaten SERVVO
 
-## Sebelum build
-- [ ] Tambahkan `Native_API_Bridge.gs` ke project Apps Script aktif.
-- [ ] Deploy versi baru dari deployment yang sama.
-- [ ] Pastikan URL `/exec` tetap sama atau perbarui `APPS_SCRIPT_URL`.
-- [ ] Tes `doPost` login dari aplikasi; jangan langsung mencoba restore.
+## Filter dan dashboard
+- [ ] Beranda: filter bulan, tahun, lokasi/area, status; tombol tampil/sembunyi.
+- [ ] Henkaten: filter bulan, tahun, lokasi, status, dan kategori multi-pilih.
+- [ ] Safety dan 5R: filter bulan, tahun, lokasi/area, status; tombol tampil/sembunyi.
+- [ ] Satu record Machine + Material menambah hitungan kedua kategori.
 
-## Uji aplikasi
-- [ ] Login Admin dan User.
-- [ ] Pastikan role tampil sesuai sheet `Users`.
-- [ ] Beranda memuat hitungan dari lima sheet.
-- [ ] Daftar Henkaten tampil dan pencarian/filter kategori berfungsi.
-- [ ] Input satu data uji Henkaten lalu pastikan muncul di web lama.
-- [ ] Input satu MoM, Safety, dan 5R; pastikan data muncul di Google Sheets dan web lama.
-- [ ] Buka Referensi dan uji tautan dokumen.
-- [ ] Uji CSV pada perangkat Android.
-- [ ] Admin membuat backup ZIP; periksa `database.json` di dalam ZIP.
-- [ ] Hanya Admin yang dapat menjalankan backup/restore.
-- [ ] Jangan uji restore pada database produksi sebelum membuat salinan spreadsheet.
+## Henkaten
+- [ ] Daftar menampilkan No Dokumen, bukan ID internal.
+- [ ] Kategori dapat memilih satu sampai empat pilihan.
+- [ ] Verifikasi hanya Verified/Unverified.
+- [ ] Status hanya Open/Close/Hold.
+- [ ] Tanggal dipilih lewat date picker; Lot Tanggal dapat kosong.
+- [ ] Input/edit foto; simpan dan cek tautan foto pada Sheet1.
+- [ ] Edit (Admin) memperbarui record yang benar.
+- [ ] View PDF menampilkan semua halaman, foto, dan data sebelum simpan.
 
-## Uji regresi yang masih harus ditambahkan sebelum rilis
-- [ ] Edit seluruh modul.
-- [ ] Upload foto/dokumen dari kamera dan galeri.
-- [ ] Hasil XLSX dan PDF dibandingkan dengan laporan web lama.
-- [ ] Hak akses per aksi dibandingkan dengan UI web lama.
-- [ ] Restore pada salinan spreadsheet, termasuk validasi link foto Drive.
+## MoM Weekly
+- [ ] Input MoM dengan beberapa item review.
+- [ ] Ambil item dari sesi MoM sebelumnya.
+- [ ] Edit MoM, termasuk tambah/hapus item.
+- [ ] Upload foto Board/Meeting.
+- [ ] View PDF landscape memuat metadata, semua item, dan foto sebelum simpan.
+
+## Safety dan 5R
+- [ ] Input/edit status hanya Open/Close.
+- [ ] Tanggal Close boleh kosong.
+- [ ] Rekomendasi, peraturan/standard, Improvement Activity tampil.
+- [ ] Foto sebelum dan sesudah dapat dipilih dan tampil di PDF.
+- [ ] Status pada 5R berasal dari kolom Status, bukan URL foto.
+- [ ] View PDF menampilkan seluruh halaman dan foto sebelum simpan.
+
+## Keamanan dan regresi
+- [ ] Login sesuai akun/role.
+- [ ] Web App lama tetap dapat digunakan.
+- [ ] Data yang dibuat/diubah Android terlihat di Google Sheets.
+- [ ] Uji pada salinan spreadsheet sebelum pemakaian produksi.
