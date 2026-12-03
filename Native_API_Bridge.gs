@@ -71,10 +71,11 @@ function henkatenNativeDispatch_(action, a, session) {
     case 'getHenkatenDetailForSummary': return getHenkatenDetailForSummary(a[0]);
     case 'tambahHenkaten': return tambahHenkaten(a[0] || {}, role);
     case 'updateHenkaten': return updateHenkaten(a[0] || {}, role);
+    case 'nativeUpdateHenkatenPhoto': return henkatenNativeUpdateHenkatenPhoto_(a[0], a[1] || {}, session);
     case 'updateGambarOnly': henkatenNativeRequireAdmin_(session); return updateGambarOnly(a[0], a[1] || {});
 
     // MoM Weekly Review
-    case 'getMomWeeklyData': return getMomWeeklyData();
+    case 'getMomWeeklyData': return henkatenNativeGetMomWeeklyData_();
     case 'getMomDetailForView': return getMomDetailForView(a[0]);
     case 'tambahMomWeekly': return tambahMomWeekly(a[0] || {}, role);
     case 'updateMomWeekly': return updateMomWeekly(a[0] || {}, role);
@@ -106,6 +107,50 @@ function henkatenNativeDispatch_(action, a, session) {
 
     default: throw new Error('Aksi API tidak dikenal: ' + action);
   }
+}
+
+
+
+/** Baca MoM native langsung dari sheet dan lewati satu baris header saja.
+ * Ini menghindari data baris pertama terlewat oleh helper web lama. */
+function henkatenNativeGetMomWeeklyData_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MOM_Weekly');
+  if (!sh) return [];
+  var values = sh.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  values.shift();
+  return values.map(function(row) {
+    var date = row[1];
+    if (date instanceof Date) date = Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    return [row[0], date, row[2], row[3], row[4], row[5], row[6]];
+  });
+}
+
+/**
+ * Guest hanya diberi izin memperbarui foto lampiran Henkaten, bukan mengubah
+ * field data lainnya. Admin juga dapat memakai jalur foto khusus ini.
+ */
+function henkatenNativeUpdateHenkatenPhoto_(id, fileObj, session) {
+  var role = String(session && session.role || '').trim().toLowerCase();
+  if (role !== 'guest' && role !== 'admin') {
+    throw new Error('Akses ditolak. Hanya Guest atau Admin yang dapat memperbarui foto Henkaten melalui fitur ini.');
+  }
+  if (!id || !fileObj || !fileObj.data) throw new Error('ID Henkaten dan file foto wajib diisi.');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('Sheet1');
+  if (!sh) throw new Error('Sheet Henkaten tidak ditemukan.');
+  var values = sh.getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]).trim() === String(id).trim()) {
+      var url = simpanFotoKeDrive(fileObj);
+      if (!url || String(url).indexOf('Error Upload Foto:') === 0) {
+        throw new Error(String(url || 'Upload foto gagal.'));
+      }
+      sh.getRange(i + 1, 9).setValue(url);
+      return { status: 'success', message: 'Foto lampiran Henkaten berhasil diperbarui.' };
+    }
+  }
+  throw new Error('Data Henkaten tidak ditemukan.');
 }
 
 /** Backup/restore native lintas modul. File foto tetap berada di folder Google Drive

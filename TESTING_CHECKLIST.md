@@ -36,3 +36,14 @@
 - [ ] Web App lama tetap dapat digunakan.
 - [ ] Data yang dibuat/diubah Android terlihat di Google Sheets.
 - [ ] Uji pada salinan spreadsheet sebelum pemakaian produksi.
+
+
+## Update 4 — Pemeriksaan tambahan
+- [ ] Guest dapat memilih dan memperbarui foto Henkaten tanpa mengubah kolom data lain.
+- [ ] Detail Henkaten terbuka sebagai halaman native, bukan popup, dengan urutan field sesuai permintaan.
+- [ ] Detail MoM terbuka sebagai halaman native; Tanggal, Ruangan, Peserta tersusun vertikal.
+- [ ] Detail MoM menampilkan foto Board, foto Meeting, dan seluruh item JSON.
+- [ ] Detail Safety/5R terbuka sebagai halaman native dan menampilkan semua field serta foto.
+- [ ] Pratinjau PDF terbuka sebagai halaman penuh, bukan dialog.
+- [ ] PDF gabungan Henkaten mengikuti filter yang sedang aktif, menyertakan foto, dan menampilkan tanda tangan QA Supervisor di bagian akhir.
+- [ ] Setelah menyimpan PDF, file dapat dibuka dan jumlah halaman sesuai.

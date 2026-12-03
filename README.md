@@ -40,3 +40,29 @@ Project Android native (Kotlin + Jetpack Compose) yang memakai Google Apps Scrip
 - Kategori 5R pada form tambah dan edit kini berupa pilihan tetap: Seiri (Ringkas), Seiton (Rapi), Seiso (Resik), Seiketsu (Rawat), dan Shitsuke (Rajin), sesuai pilihan pada web Henkaten.
 - Semua form input/edit yang mendukung foto menampilkan keterangan setelah foto dipilih bahwa foto akan diunggah saat tombol Simpan ditekan.
 - Setelah server mengembalikan status sukses, aplikasi menampilkan konfirmasi jumlah foto yang berhasil diunggah ke Google Drive. Jika backend mengembalikan status error, pesan error ditampilkan dan tidak dilaporkan sebagai berhasil.
+
+
+## Update 4 — Detail Native, Bulk PDF, dan Foto Guest
+
+Perubahan pada Update 4:
+- Detail Henkaten, MoM, Safety, dan 5R dibuka sebagai halaman aplikasi native, bukan dialog View.
+- Detail Henkaten memakai susunan dua kolom (ID/Kategori/Lokasi/Status di kiri dan Tanggal/No. Dokumen/Tgl. Implementasi/Verifikasi di kanan), diikuti Deskripsi Perubahan, Reason & Target, Monitoring 3 Bln Stlh Implementasi, dan Foto Lampiran Dokumentasi.
+- Detail MoM menampilkan Tanggal, Ruangan, dan Peserta secara vertikal, foto Board/Meeting, serta seluruh item review sebelum tombol View PDF/Edit/Tutup.
+- Pratinjau PDF menjadi halaman native penuh sebelum file disimpan.
+- Henkaten menyediakan PDF gabungan sesuai filter aktif, termasuk foto lampiran dan tanda tangan QA Supervisor di bagian akhir laporan.
+- Guest dapat memperbarui foto lampiran Henkaten melalui aksi khusus yang hanya mengubah kolom foto; data lainnya tidak dapat diubah oleh aksi tersebut.
+
+### Pembaruan Apps Script wajib
+Salin versi terbaru `Native_API_Bridge.gs` dari paket ini ke proyek Apps Script Henkaten, menggantikan isi file bridge sebelumnya (jangan mengganti `Kode.gs` atau `Index.html`). Simpan lalu deploy Web App sebagai versi baru. Aksi `nativeUpdateHenkatenPhoto` memeriksa role dari token server-side dan hanya mengizinkan Guest/Admin.
+
+### Pengujian yang perlu dilakukan
+1. Login sebagai Guest, buka Henkaten, pilih satu record, pilih foto, lalu upload/update. Pastikan hanya URL foto pada kolom I di `Sheet1` yang berubah.
+2. Login sebagai Admin, uji Edit Henkaten.
+3. Uji detail MoM dan pastikan semua item serta foto tampil.
+4. Terapkan filter bulan/tahun/lokasi/status pada Henkaten, tekan ikon PDF, periksa jumlah halaman dan tanda tangan sebelum menyimpan.
+5. Uji View PDF individual Henkaten, MoM, Safety, dan 5R.
+
+Build Android penuh belum dijalankan di lingkungan penyusunan paket ini. Jalankan GitHub Actions `Build Henkaten SERVVO Native APK` untuk kompilasi final dan uji di perangkat.
+
+### Catatan kompatibilitas
+Update 4 mempertahankan endpoint Web App yang sama. Hanya file bridge yang ditambahkan/diperbarui; kode `Kode.gs` dan `Index.html` lama tidak perlu diganti. Pastikan versi bridge pada Apps Script sama dengan file dalam paket ini sebelum menguji upload Guest.
