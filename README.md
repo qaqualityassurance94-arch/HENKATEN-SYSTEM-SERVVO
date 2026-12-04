@@ -108,3 +108,10 @@ Build Android penuh dan pemeriksaan hasil PDF perlu dilakukan melalui GitHub Act
 
 ### Pemasangan Update 8
 Ganti isi file `Native_API_Bridge` pada Apps Script dengan `Native_API_Bridge.gs` dari paket Update 8, simpan, lalu deploy Web App sebagai versi baru. Jangan mengganti `Kode.gs` atau `Index.html`. Setelah itu perbarui source Android di GitHub menggunakan folder proyek dalam ZIP dan jalankan GitHub Actions.
+
+
+## Update 10
+- Role `User` pada sheet `Users` diperlakukan sebagai akun Guest untuk aksi terbatas memperbarui foto Henkaten saja.
+- Grafik: keterangan disederhanakan dan kategori 5R ditampilkan dalam Bahasa Indonesia (Ringkas, Rapi, Resik, Rawat, Rajin).
+- Menghapus keterangan bantuan Guest di halaman detail Henkaten.
+- Update Apps Script bridge diperlukan agar izin upload foto berlaku di server.

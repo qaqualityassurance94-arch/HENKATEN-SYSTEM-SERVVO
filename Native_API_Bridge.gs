@@ -132,9 +132,13 @@ function henkatenNativeGetMomWeeklyData_() {
  */
 function henkatenNativeUpdateHenkatenPhoto_(id, fileObj, session) {
   var role = String(session && session.role || '').trim().toLowerCase().replace(/[^a-z]/g, '');
-  var canUpdatePhoto = role === 'guest' || role.indexOf('guest') === 0 || role === 'admin' || role.indexOf('admin') === 0;
+  // Pada sheet Users, akun Guest yang dipakai di aplikasi tersimpan dengan Role "User".
+  // Karena itu role User diperlakukan sebagai Guest untuk aksi terbatas memperbarui foto saja.
+  var canUpdatePhoto = role === 'guest' || role.indexOf('guest') === 0 ||
+                      role === 'user' || role.indexOf('user') === 0 ||
+                      role === 'admin' || role.indexOf('admin') === 0;
   if (!canUpdatePhoto) {
-    throw new Error('Akses ditolak. Fitur Update Foto Henkaten hanya tersedia untuk akun Guest atau Admin. Role sesi saat ini: ' + String(session && session.role || '(kosong)'));
+    throw new Error('Akses ditolak. Fitur Update Foto Henkaten tersedia untuk akun Guest (Role User) atau Admin. Role sesi saat ini: ' + String(session && session.role || '(kosong)'));
   }
   if (!id || !fileObj || !fileObj.data) throw new Error('ID Henkaten dan file foto wajib diisi.');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
