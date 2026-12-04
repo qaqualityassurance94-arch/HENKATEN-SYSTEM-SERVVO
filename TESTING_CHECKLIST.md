@@ -57,3 +57,13 @@
 - [ ] Aktifkan mode gelap, tutup/buka aplikasi, pastikan pilihan tetap tersimpan.
 - [ ] Pastikan filter di Beranda/Henkaten/Safety/5R tersembunyi saat awal.
 - [ ] Buka halaman Grafik dari navigasi bawah.
+
+
+## Update 7 — Pemeriksaan tambahan
+- [ ] Grafik: pilih Henkaten, Safety, dan 5R; pastikan data berubah sesuai modul.
+- [ ] Grafik: uji filter bulan, tahun, lokasi/area, dan status serta tombol reset.
+- [ ] Grafik donat Henkaten: satu record dengan kategori Machine dan Material harus dihitung pada keduanya.
+- [ ] Grafik progress: persentase Open/Close/Hold sesuai data yang difilter.
+- [ ] Summary Safety: header dua tingkat, kolom foto evidence dan Henkaten, tanggal Open/Close, status, periode/lokasi, dan tanda tangan.
+- [ ] Summary 5R: field dan foto mengikuti indeks data 5R; tidak tertukar dengan data Safety.
+- [ ] Pratinjau PDF di Android: periksa teks panjang, foto Drive, halaman lanjutan, dan tanda tangan.

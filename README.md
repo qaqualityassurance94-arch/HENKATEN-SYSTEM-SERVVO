@@ -85,3 +85,26 @@ Catatan: lakukan build melalui GitHub Actions dan uji dengan data uji sebelum di
 - Foto Lampiran Dokumentasi ditempatkan pada bagian paling bawah dalam area terpisah.
 - PDF MoM menggunakan bingkai merah dan pita judul merah, metadata Tanggal/Ruangan/Peserta bertumpuk vertikal di kiri, foto Meeting di kanan atas, lalu tabel item di bawahnya. Teks tabel membungkus otomatis dan header diulang saat pindah halaman.
 - Perubahan ini khusus tata letak PDF individual Henkaten dan MoM; fungsi backend dan Google Sheets tidak diubah.
+
+
+## Update 7 — Grafik dan Summary Safety/5R
+
+- Halaman Grafik kini dapat memilih modul Henkaten, Safety, atau 5R.
+- Filter grafik: bulan, tahun, lokasi/area, dan status; tersedia tombol reset.
+- Grafik donat kategori, progress status, dan distribusi lokasi dihitung dari data yang sedang difilter. Kategori Henkaten 4M dihitung per kategori sehingga satu record dengan beberapa kategori masuk ke setiap kategori yang dipilih.
+- PDF Summary Safety dan 5R disusun ulang mengikuti format laporan web: logo kiri, logo Safety kanan, judul dan metadata periode/lokasi, header tabel dua tingkat, foto evidence dan Henkaten pada kolom, status berwarna, serta tanda tangan di bagian bawah.
+- PDF tetap dibuat dan dipratinjau secara native Android; tidak membuka halaman web.
+
+Build Android penuh dan pemeriksaan hasil PDF perlu dilakukan melalui GitHub Actions/perangkat Android.
+
+
+## Update 8 — Tombol Upload Foto Henkaten untuk Guest
+
+- Tombol **UPLOAD / GANTI FOTO HENKATEN** dipindahkan ke bawah foto pada halaman Detail Henkaten agar mudah ditemukan; tidak lagi tersembunyi di deretan tombol bagian bawah.
+- Tombol ditampilkan untuk role Guest dan Admin dengan normalisasi huruf besar/kecil, spasi, serta label role yang memiliki awalan Guest/Admin.
+- Setelah memilih foto, tombol **SIMPAN FOTO KE GOOGLE DRIVE** tampil tepat di bawahnya.
+- Server memvalidasi role dari token sesi Apps Script, bukan dari nilai role yang dikirim aplikasi. Aksi ini hanya mengganti URL foto lampiran pada kolom I di Sheet1; field Henkaten lainnya tidak disentuh.
+- Pesan sukses hanya ditampilkan setelah Apps Script mengembalikan respons sukses.
+
+### Pemasangan Update 8
+Ganti isi file `Native_API_Bridge` pada Apps Script dengan `Native_API_Bridge.gs` dari paket Update 8, simpan, lalu deploy Web App sebagai versi baru. Jangan mengganti `Kode.gs` atau `Index.html`. Setelah itu perbarui source Android di GitHub menggunakan folder proyek dalam ZIP dan jalankan GitHub Actions.
