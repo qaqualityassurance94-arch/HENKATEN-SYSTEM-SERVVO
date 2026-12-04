@@ -86,6 +86,12 @@ class MainActivity : ComponentActivity() {
 
 private data class UserSession(val token: String, val username: String, val nama: String, val role: String)
 
+/** Guest/Admin boleh memperbarui foto lampiran saja. Pemeriksaan server tetap wajib. */
+private fun canUpdateHenkatenPhoto(role: String): Boolean {
+    val normalized = role.trim().lowercase().replace(Regex("[^a-z]"), "")
+    return normalized == "guest" || normalized.startsWith("guest") || normalized == "admin" || normalized.startsWith("admin")
+}
+
 private object SessionStore {
     private const val PREF = "henkaten_native_session"
     fun load(context: Context): UserSession? {
@@ -445,6 +451,7 @@ private fun GraphicsScreen(h: List<JsonArray>, safety: List<JsonArray>, fiveR: L
     var year by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Semua") }
+    var showFilters by remember { mutableStateOf(false) }
     val source = when (module) { "Safety" -> safety; "5R" -> fiveR; else -> h }
     val dateIndex = 1
     val locationIndex = if (module == "Henkaten") 4 else 3
@@ -488,9 +495,16 @@ private fun GraphicsScreen(h: List<JsonArray>, safety: List<JsonArray>, fiveR: L
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Pilih modul", color = inkColor(), fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { listOf("Henkaten", "Safety", "5R").forEach { v -> FilterChip(selected = module == v, onClick = { module = v; status = "Semua" }, label = { Text(v) }) } }
-                    Text("Filter grafik", color = inkColor(), fontWeight = FontWeight.SemiBold)
-                    NativeFilters(month, { month = it }, year, { year = it }, location, { location = it }, status, { status = it }, statusOptions)
-                    TextButton(onClick = { month = "Semua"; year = ""; location = ""; status = "Semua" }) { Text("Reset filter") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Filter grafik", color = inkColor(), fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { showFilters = !showFilters }) {
+                            Text(if (showFilters) "Sembunyikan Filter" else "Tampilkan Filter")
+                        }
+                    }
+                    if (showFilters) {
+                        NativeFilters(month, { month = it }, year, { year = it }, location, { location = it }, status, { status = it }, statusOptions)
+                        TextButton(onClick = { month = "Semua"; year = ""; location = ""; status = "Semua" }) { Text("Reset filter") }
+                    }
                 }
             }
         }
@@ -818,23 +832,44 @@ private fun HenkatenScreen(
                 DetailSection("Monitoring 3 Bln Stlh Implementasi", row.cell(11))
                 Text("Foto Lampiran Dokumentasi:", fontWeight = FontWeight.Bold, color = inkColor())
                 RemotePhoto(row.cell(8), Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 260.dp))
-                if (photoToUpload != null) Text("Foto baru siap diunggah. Tekan Upload Foto untuk menyimpan ke Google Drive.", color = Color(0xFF16803C), fontSize = 12.sp)
+                if (user.token.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = { uploadTarget = row; photoPicker.launch("image/*") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.AddPhotoAlternate, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("UPLOAD / GANTI FOTO HENKATEN")
+                    }
+                    Text("Akun Guest dapat memperbarui foto lampiran tanpa mengubah data Henkaten lainnya. Hak akses diverifikasi oleh server.", color = mutedColor(), fontSize = 11.sp)
+                }
+                if (photoToUpload != null && uploadTarget?.cell(0) == row.cell(0)) {
+                    Text("Foto baru sudah dipilih. Tekan tombol di bawah untuk mengunggah ke Google Drive.", color = Color(0xFF16803C), fontSize = 12.sp)
+                    Button(onClick = {
+                        val target = uploadTarget!!
+                        val file = photoToUpload!!
+                        scope.launch {
+                            try {
+                                val result = HenkatenApi.call("nativeUpdateHenkatenPhoto", listOf(target.cell(0), file), user.token).asJsonObject
+                                onInfo(result.get("message").str("Foto lampiran Henkaten berhasil diperbarui."))
+                                photoToUpload = null
+                                uploadTarget = null
+                                onRefresh()
+                                selected = null
+                            } catch (e: Exception) {
+                                onError(e.message ?: "Gagal memperbarui foto Henkaten")
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ServvoRed)) {
+                        Icon(Icons.Default.CloudUpload, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("SIMPAN FOTO KE GOOGLE DRIVE")
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { onPdf(row) }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.PictureAsPdf, null); Text("View PDF") }
                 if (user.role.equals("Admin", true)) OutlinedButton(onClick = { editMode = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Edit, null); Text("Edit") }
-                if (user.role.equals("Guest", true) || user.role.equals("Admin", true)) {
-                    OutlinedButton(onClick = { uploadTarget = row; photoPicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Icon(Icons.Default.AddPhotoAlternate, null); Text("Update Foto") }
-                }
-            }
-            if (photoToUpload != null && uploadTarget != null) {
-                Button(onClick = {
-                    val target = uploadTarget!!; val file = photoToUpload!!
-                    scope.launch { try {
-                        val result = HenkatenApi.call("nativeUpdateHenkatenPhoto", listOf(target.cell(0), file), user.token).asJsonObject
-                        onInfo(result.get("message").str("Foto Henkaten berhasil diperbarui.")); photoToUpload = null; uploadTarget = null; onRefresh(); selected = null
-                    } catch (e: Exception) { onError(e.message ?: "Gagal memperbarui foto") } }
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = ServvoRed)) { Text("Upload / Update Foto") }
             }
             if (editMode) HenkatenFormDialog(row, onDismiss = { editMode = false }, onSave = { form -> scope.launch {
                 try { val result = HenkatenApi.call("updateHenkaten", listOf(form), user.token).asJsonObject; onInfo(saveResultMessage(result, form, "Data diperbarui")); editMode = false; selected = null; onRefresh() }
