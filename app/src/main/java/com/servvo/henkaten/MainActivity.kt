@@ -89,7 +89,7 @@ private data class UserSession(val token: String, val username: String, val nama
 /** Guest/Admin boleh memperbarui foto lampiran saja. Pemeriksaan server tetap wajib. */
 private fun canUpdateHenkatenPhoto(role: String): Boolean {
     val normalized = role.trim().lowercase().replace(Regex("[^a-z]"), "")
-    return normalized == "guest" || normalized.startsWith("guest") || normalized == "admin" || normalized.startsWith("admin")
+    return normalized == "guest" || normalized.startsWith("guest") || normalized == "user" || normalized.startsWith("user") || normalized == "admin" || normalized.startsWith("admin")
 }
 
 private object SessionStore {
@@ -472,8 +472,20 @@ private fun GraphicsScreen(h: List<JsonArray>, safety: List<JsonArray>, fiveR: L
             categoryCounts = categoryNames.map { c -> filtered.count { row -> row.cell(2).contains(c, true) } }
         }
         "5R" -> {
-            categoryNames = listOf("Seiri", "Seiton", "Seiso", "Seiketsu", "Shitsuke")
-            categoryCounts = categoryNames.map { c -> filtered.count { it.cell(9).contains(c, true) } }
+            val categorySourceNames = listOf("Seiri", "Seiton", "Seiso", "Seiketsu", "Shitsuke")
+            categoryNames = listOf("Ringkas", "Rapi", "Resik", "Rawat", "Rajin")
+            categoryCounts = categorySourceNames.map { sourceName ->
+                val indonesiaName = when (sourceName) {
+                    "Seiri" -> "Ringkas"
+                    "Seiton" -> "Rapi"
+                    "Seiso" -> "Resik"
+                    "Seiketsu" -> "Rawat"
+                    else -> "Rajin"
+                }
+                filtered.count { row ->
+                    row.cell(9).contains(sourceName, true) || row.cell(9).contains(indonesiaName, true)
+                }
+            }
         }
         else -> {
             val areas = filtered.map { it.cell(4).ifBlank { "Lainnya" } }.distinct().sorted().take(6)
@@ -488,7 +500,7 @@ private fun GraphicsScreen(h: List<JsonArray>, safety: List<JsonArray>, fiveR: L
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Text("Grafik & Analisis", color = inkColor(), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("Pantau Henkaten, Safety, dan 5R berdasarkan data Google Sheets", color = mutedColor(), fontSize = 12.sp)
+            Text("Pantau Henkaten, Safety, dan 5R berdasarkan data", color = mutedColor(), fontSize = 12.sp)
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(18.dp)) {
@@ -841,7 +853,6 @@ private fun HenkatenScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("UPLOAD / GANTI FOTO HENKATEN")
                     }
-                    Text("Akun Guest dapat memperbarui foto lampiran tanpa mengubah data Henkaten lainnya. Hak akses diverifikasi oleh server.", color = mutedColor(), fontSize = 11.sp)
                 }
                 if (photoToUpload != null && uploadTarget?.cell(0) == row.cell(0)) {
                     Text("Foto baru sudah dipilih. Tekan tombol di bawah untuk mengunggah ke Google Drive.", color = Color(0xFF16803C), fontSize = 12.sp)
