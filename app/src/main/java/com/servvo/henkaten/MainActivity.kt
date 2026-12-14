@@ -1029,7 +1029,7 @@ private fun GenericModuleScreen(title: String, module: String, rows: List<JsonAr
         LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp), contentPadding = PaddingValues(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(filtered) { row ->
                 val id = row.cell(0); val main = when (module) { "MOM" -> row.cell(2); "SAFETY" -> row.cell(5); else -> row.cell(4) }; val subtitle = when (module) { "MOM" -> row.cell(3); "SAFETY" -> row.cell(4); else -> row.cell(3) }; val status = when (module) { "SAFETY" -> row.cell(8); "5R" -> row.cell(7); else -> "SESI" }
-                RecordCard(id, title, main, subtitle, row.cell(1), status, onClick = { selected = row })
+                RecordCard(id, title, main, subtitle, row.cell(1), status, placeIconOnDescription = module == "MOM", onClick = { selected = row })
             }
             if (filtered.isEmpty()) item { EmptyState("Belum ada data") }
         }
@@ -1580,15 +1580,21 @@ private fun BackupScreen(user: UserSession, onBackup: () -> Unit, onRestore: () 
 }
 
 @Composable
-private fun RecordCard(id: String, category: String, description: String, location: String, date: String, status: String, onClick: (() -> Unit)? = null) {
+private fun RecordCard(id: String, category: String, description: String, location: String, date: String, status: String, placeIconOnDescription: Boolean = false, onClick: (() -> Unit)? = null) {
     Card(colors = CardDefaults.cardColors(containerColor = cardColor()), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(id, color = ServvoRed, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 Surface(color = when (status.uppercase()) { "CLOSE", "CLOSED", "DONE", "COMPLETED" -> Color(0xFFE3F5EB); "OPEN" -> Color(0xFFFFF1D6); else -> Color(0xFFF0F2F5) }, shape = RoundedCornerShape(30.dp)) { Text(status.ifBlank { "-" }, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp), fontSize = 9.sp, color = inkColor(), fontWeight = FontWeight.Bold) }
             }
-            Text(description.ifBlank { category }, color = inkColor(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 3)
-            Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Default.Place, null, tint = mutedColor(), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text(location.ifBlank { category }, color = mutedColor(), fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text(date, color = mutedColor(), fontSize = 10.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (placeIconOnDescription) { Icon(Icons.Default.Place, null, tint = mutedColor(), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+                Text(description.ifBlank { category }, color = inkColor(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 3)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!placeIconOnDescription) { Icon(Icons.Default.Place, null, tint = mutedColor(), modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+                Text(location.ifBlank { category }, color = mutedColor(), fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text(date, color = mutedColor(), fontSize = 10.sp)
+            }
         }
     }
 }
